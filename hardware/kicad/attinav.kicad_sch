@@ -187,6 +187,16 @@
 	)
 	(wire
 		(pts
+			(xy 179.07 111.76) (xy 181.61 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2a2c13f2-1190-4faf-ba0d-5a74ad55f36b")
+	)
+	(wire
+		(pts
 			(xy 121.92 38.1) (xy 124.46 38.1)
 		)
 		(stroke
@@ -254,6 +264,16 @@
 			(type default)
 		)
 		(uuid "48fbdbe9-6cda-4186-a17a-f2ceab2af6aa")
+	)
+	(wire
+		(pts
+			(xy 88.9 149.86) (xy 91.44 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4fb2649c-3a27-492a-b9ed-e03e115e678e")
 	)
 	(wire
 		(pts
@@ -354,6 +374,16 @@
 			(type default)
 		)
 		(uuid "60da936b-e6f1-43e3-8b1e-2be180d0ede3")
+	)
+	(wire
+		(pts
+			(xy 88.9 147.32) (xy 91.44 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "643edd8c-c9c2-4973-9e4f-4c075a1ef445")
 	)
 	(wire
 		(pts
@@ -477,6 +507,16 @@
 	)
 	(wire
 		(pts
+			(xy 88.9 152.4) (xy 91.44 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "99292c28-7c23-415e-a12e-67dd27719a80")
+	)
+	(wire
+		(pts
 			(xy 88.9 116.84) (xy 91.44 116.84)
 		)
 		(stroke
@@ -507,6 +547,16 @@
 	)
 	(wire
 		(pts
+			(xy 179.07 116.84) (xy 181.61 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a88965a1-65dd-4d43-8cfd-56ecf4b635f1")
+	)
+	(wire
+		(pts
 			(xy 88.9 106.68) (xy 91.44 106.68)
 		)
 		(stroke
@@ -524,6 +574,16 @@
 			(type default)
 		)
 		(uuid "aced6925-bfbe-4e5b-a636-4d18d5f8b2fa")
+	)
+	(wire
+		(pts
+			(xy 179.07 114.3) (xy 181.61 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b3c93f5c-339e-4180-a5fb-73280f3e3169")
 	)
 	(wire
 		(pts
@@ -1055,6 +1115,16 @@
 		)
 		(uuid "6c2c0c8e-0206-43bc-b04b-1c27a6f3f4e6")
 	)
+	(label "GYRO_DRY"
+		(at 181.61 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "6e3630ca-afb6-4ea8-9e60-385b1867fab4")
+	)
 	(label "ACC_MISO"
 		(at 91.44 99.06 0)
 		(effects
@@ -1084,6 +1154,16 @@
 			(justify left bottom)
 		)
 		(uuid "7e88d33e-9e1a-489c-b329-b490bdeed425")
+	)
+	(label "CS_GYRO"
+		(at 181.61 111.76 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7f77361e-7e80-4c17-afed-a79abb24d614")
 	)
 	(label "CS_MAG2"
 		(at 124.46 45.72 0)
@@ -1145,6 +1225,16 @@
 		)
 		(uuid "92ab979a-d025-4f89-a060-5a3dd7091765")
 	)
+	(label "GYRO_RST"
+		(at 181.61 114.3 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "95b05d24-71c4-4938-9566-12845998ebce")
+	)
 	(label "CS_MAG3"
 		(at 91.44 124.46 0)
 		(effects
@@ -1154,6 +1244,26 @@
 			(justify left bottom)
 		)
 		(uuid "97f460d0-d0a0-4ac4-a614-40ded9c90c92")
+	)
+	(label "GYRO_DRY"
+		(at 91.44 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "987ed81d-4374-418a-a209-0f196362f606")
+	)
+	(label "CS_GYRO"
+		(at 91.44 147.32 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9c06d52a-899e-482d-a015-ba52a8fa5ebd")
 	)
 	(label "TEMP_MAG3"
 		(at 156.21 53.34 0)
@@ -1284,6 +1394,16 @@
 			(justify left bottom)
 		)
 		(uuid "db1d939f-dad0-4a73-a8e7-cbb1f12b0a55")
+	)
+	(label "GYRO_RST"
+		(at 91.44 149.86 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "dc31064b-70bc-4676-a48e-c65d7d53ddb7")
 	)
 	(label "CS_IMU"
 		(at 181.61 106.68 0)
@@ -1651,12 +1771,11 @@
 	)
 	(sheet
 		(at 72.39 78.74)
-		(size 16.51 67.31)
+		(size 16.51 76.2)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
@@ -1677,7 +1796,7 @@
 			)
 		)
 		(property "Sheetfile" "mcu.kicad_sch"
-			(at 72.39 146.6346 0)
+			(at 72.39 155.702 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1940,6 +2059,36 @@
 		(pin "TEMP_MAG3" input
 			(at 88.9 144.78 0)
 			(uuid "c03e2949-a4ec-41d9-9e7e-d26a640a14bf")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_GYRO" output
+			(at 88.9 147.32 0)
+			(uuid "8e393318-0de0-4fa4-8a11-c2cb2f1ebab7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_RST" output
+			(at 88.9 149.86 0)
+			(uuid "088680c4-cfa8-47f9-910e-a6157a635283")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_DRY" input
+			(at 88.9 152.4 0)
+			(uuid "c9e204b9-9ad9-437e-a2cc-4dcf5b25aa6f")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2245,12 +2394,11 @@
 	)
 	(sheet
 		(at 165.1 91.44)
-		(size 13.97 19.05)
+		(size 13.97 26.67)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
@@ -2271,7 +2419,7 @@
 			)
 		)
 		(property "Sheetfile" "accel.kicad_sch"
-			(at 165.1 111.0746 0)
+			(at 165.1 118.618 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2344,6 +2492,36 @@
 		(pin "IMU_INT" output
 			(at 179.07 109.22 0)
 			(uuid "a9e65c87-1fa7-46e1-9638-c8ad93b1d199")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_GYRO" input
+			(at 179.07 111.76 0)
+			(uuid "4aa27ee9-8a08-4d1c-909f-ae7d583599f0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_RST" input
+			(at 179.07 114.3 0)
+			(uuid "5c8a31be-86a6-4cef-87d5-974a70f4d388")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_DRY" output
+			(at 179.07 116.84 0)
+			(uuid "d021764d-0944-48ee-873f-2acc139316e8")
 			(effects
 				(font
 					(size 1.27 1.27)
