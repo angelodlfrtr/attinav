@@ -6,8 +6,12 @@ Design review, error budget and Rev B architecture for the Attinav AHRS module.
 station measurement — azimuth + inclination — not dynamic attitude tracking.
 This distinction drives almost every decision below.
 
-**Status:** Rev A reviewed 2026-09-20. Three functional bugs found (see
-[Rev A defects](#rev-a-defects)). Rev B architecture proposed but not implemented.
+**Status (2026-12-20):** Rev A reviewed 2026-09-20; three functional bugs found (see
+[Rev A defects](#rev-a-defects)). Rev B is drawn: the schematic is complete and the board is
+placed and fully routed by hand (KiCad DRC: 0 errors, 0 unconnected items). The layout has
+not been independently signed off, and no Rev B board has been built or powered. Every
+figure in the error budget below is a datasheet value or an allocation; none is measured.
+The plan and the as-built state are in [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -213,7 +217,8 @@ For a tilt-compensated compass, **tilt error is amplified into azimuth error by
 tan(magnetic dip)**. At European dip (~63°), tan = **1.96**.
 
 > **The accelerometer must be ~2× better than the azimuth target.**
-> For 0.1° azimuth you need ~0.035° of tilt = **0.6 mg**.
+> Tilt error alone would use the whole 0.1° at 0.051° (0.1° / 1.96). The budget below
+> allocates **0.035° of tilt = 0.61 mg** to leave room for the other terms.
 
 This makes the accelerometer, not the magnetometer, the hard problem.
 
@@ -228,17 +233,42 @@ heading error (rad) ~= dB / H        H ~= 20 uT horizontal (mid-latitude Europe)
 
 ### Budget
 
-| Term | Contribution |
-|---|---|
-| Mag noise (3× RM3100, averaged ~5 nT) | 0.014° |
-| Mag calibration residual (~20 nT) | 0.057° |
-| Tilt error 0.035° × tan 63° | 0.069° |
-| Mag↔accel frame misalignment residual | 0.030° |
-| Sight-axis alignment | 0.030° |
-| **RSS azimuth** | **≈ 0.10°** |
-| SCA3300 Mode 4 noise (0.15 mg) | 0.009° |
-| Accel offset after temp cal (~1 mg) | 0.057° |
-| **RSS inclination** | **≈ 0.05°** |
+Every term is a 1σ error in degrees. Totals are the **root sum of squares (RSS)** of the
+terms, which assumes they are independent. **Nothing is measured: no board exists.**
+"Datasheet" marks a term computed from a manufacturer figure; "allocation" marks a
+requirement placed on calibration or mechanics, still to be demonstrated.
+
+Azimuth (field terms use H = 20 µT, so 1 nT = 0.00286°):
+
+| Term | Basis | Kind | Contribution |
+|---|---|---|---|
+| Mag noise | 3× RM3100 averaged to ~5 nT | datasheet noise, averaging assumed | 0.014° |
+| Mag calibration residual | ~20 nT | allocation | 0.057° |
+| Tilt error | accelerometer residual 0.035° (0.61 mg) × tan 63° (1.96) | allocation | 0.069° |
+| Mag↔accel frame misalignment residual | — | allocation | 0.030° |
+| Sight-axis alignment | see [ROADMAP 1.1b](ROADMAP.md#11b--datum-corrected) | allocation | 0.030° |
+| **RSS azimuth** | √(0.014² + 0.057² + 0.069² + 0.030² + 0.030²) | | **0.100°** |
+
+Inclination:
+
+| Term | Basis | Kind | Contribution |
+|---|---|---|---|
+| SCA3300 Mode 4 noise | 0.15 mg RMS | datasheet | 0.009° |
+| Accelerometer residual after temperature calibration | 0.61 mg, the same quantity as the tilt term above | allocation | 0.035° |
+| **RSS inclination** | √(0.009² + 0.035²) | | **0.036°** |
+
+What the totals say:
+
+- **Azimuth meets the 0.1° target with no margin**: the RSS is 0.100°.
+- **The accelerometer residual is one quantity and enters both tables.** An earlier version
+  of this budget used 0.035° for it in the azimuth table and ~1 mg (0.057°) in the
+  inclination table, and gave "≈ 0.05°" for an inclination RSS that computes to 0.058°.
+  With 1 mg in both tables the tilt term is 0.112°, azimuth becomes 0.133° and inclination
+  0.058°: neither target is met. **0.61 mg after temperature calibration is therefore the
+  requirement**, not a result, and it is the hardest one in the design.
+- The inclination table carries accelerometer terms only. If the 0.030° sight-axis
+  allocation is taken to apply in the vertical plane as well, inclination becomes
+  √(0.036² + 0.030²) = 0.047°, still inside the 0.05° target.
 
 Nothing here works on factory specs. Per-unit calibration is mandatory.
 
@@ -380,18 +410,43 @@ The RM3100 is a **discrete chipset, not a single package**:
 | Magnetometer | **PNI RM3100 sensor suite** | **3 sets** | No better option exists. 3 sets = spatial gradiometer + voting |
 | Accelerometer | **Murata SCA3300-D01**, Mode 4 | **2** | 0.15 mg RMS, damped element, self-diagnostics. `\|a\|=1g` is a built-in third vote |
 | Motion-gating IMU | **TDK ICM-42688-P** | 1 | Motion/stillness flag during static shots, under 1 mA |
-| Gyro, dynamic attitude | **Murata SCH16T-K20** | 1 | Attitude reference in motion and through magnetic disturbance (ROV use); not used for static azimuth. Shares SPI2 with the accelerometers and the IMU. Fed from `+3V3`, not `+3.3VA`: 41 mA through the 4.7 Ω RC split would drop 0.2 V. No load switch — an unpowered part would clamp the shared bus — so it idles in low-power mode (10 mA max). **Ni-plated lead frame: kept ≥ 35 mm from any coil.** No copper plane under the package (see hygiene rule 9) |
+| Gyro, dynamic attitude | **Murata SCH16T-K20** | 1 | Attitude reference in motion and through magnetic disturbance (ROV use); not used for static azimuth. Shares SPI2 with the accelerometers and the IMU. Fed from `+3V3`, not `+3.3VA`: 41 mA through the 4.7 Ω RC split would drop 0.2 V. No load switch — an unpowered part would clamp the shared bus — so it stays powered and the firmware holds it in reset (`GYRO_RST` low) and deselected: **populated but not used, there is no driver for it yet**. That holds only while the firmware runs: `GYRO_RST` has no pull-down, so while the MCU is in reset or in the ROM bootloader the gyro's own pull-up releases EXTRESN and the part is out of reset (Murata gives 10 mA max for its low-power mode, Doc 12898 Rev 2 Table 2, and no figure for EXTRESN held low). **Ni-plated lead frame: kept ≥ 35 mm from any coil.** No copper plane under the package (see hygiene rule 9) |
 | Temp at mag coils | **Pt1000 RTD, non-magnetic package** | 3 | The platinum *element* is non-magnetic; **SMD thin-film RTDs often have Ni-barrier terminations** — specify verified non-magnetic terminations or a leaded element. Compensates **gain** tempco only: the MagI2C has no temperature sensor, and PNI states offset is drift-free |
 | Temp at accel | **SCA3300 internal die sensor** (TMP117 ×0–1 as board reference only) | — | 18.9 LSB/°C → **0.053 °C resolution**, read in the same SPI frame. Its ±10 °C *absolute* offset is irrelevant — compensation uses a per-unit curve against the reported value. Die temperature is the **correct** variable; an external sensor lags and misses package gradients |
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q: LDO only, VCAP; LCSC C5270980). **STM32U585RIT6 is pin-identical** (adds crypto accelerators and 1 MB flash) and stays the drop-in upgrade | 1 | see below — the section is written for the U585; everything applies to the U575 except the crypto peripherals |
 | Regulator | **TPS7A2033PDBVR** (300 mA, 7 µVrms, high PSRR; LCSC C2862740, genuine TI only), **EN pin = the FFC `EN` line, high = on**, 100 k pull-down, bench jumper to `+5V` | 1 | **Never a buck** — switching current near a magnetometer is a field source. Replaces Rev A's PMOS gate. Analog rail `+3.3VA` by an **RC split (4.7 Ω + 22 µF), not a ferrite bead** (no magnetic material); the mag AVDD switches stay on `+3V3`. Inputs: `5V_FFC` and USB `VBUS` **Schottky OR-ed** (PMEG2010AEH). One regulator only — the MagI2C's 0.1 V AVDD/DVDD tracking rule forbids separate regulators |
-| Protection | **USBLC6-2SC6** on the USB data pair (the port is a JST SH pigtail header, not a steel-shelled USB-C receptacle) + **TVS on both 5 V inputs** (SMF5V0A on `5V_FFC` and on `VBUS`) | 1 + 2 | Both at the rear, both silicon — no magnetic concern. Previously missing |
-| Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations |
+| Protection | **USBLC6-2SC6** on the USB data pair (the port is a JST SH pigtail header, not a steel-shelled USB-C receptacle) + **TVS on both 5 V inputs** (SMF5V0A on `5V_FFC` and on `VBUS`) | 1 + 2 | Both at the rear, both silicon — no magnetic concern. Previously missing. **Open risk:** the TVS clamps at 9.2 V, above the LDO's 6.5 V absolute maximum — see the [risk register](ROADMAP.md#risk-register) |
+| Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations. **Not met on the board as placed (open item):** eight standard nickel-terminated MLCCs sit 8.5–9.2 mm from a coil — see [ROADMAP → Sourcing](ROADMAP.md#sourcing--bom-state-2026-12-20) |
 
 **Dropped:** SCHA63T (€200 for gyro performance that contributes nothing to static
 precision, and its accelerometer is superseded by the SCA3300). DRV425 (see above).
 The SCH16T-K20 does not reverse that reasoning: it is on the board for the dynamic
 attitude role, not for static precision.
+
+**Chip-select pull-ups (added 2026-12-20).** R37 (`CS_MAG1`), R38 (`CS_MAG2`), R39
+(`CS_MAG3`) and R40 (`CS_IMU`), 100 kΩ to `+3V3`, keep the three MagI2C and the IMU
+deselected while the MCU is in reset or in the ROM bootloader and its pins float. All four
+are more than 10 mm from any coil (12.5 mm for R38, 17 mm or more for the others, measured
+pad to coil body on the board file).
+
+**R41, 4.7 kΩ from `CS_ACC1` to `+3V3`, at (134.75, 113.75), 30 mm from the nearest coil.**
+`CS_ACC1` is on PB12. With BOOT0 high the ROM bootloader configures PB12 as the SPI2 chip
+select input with a pull-down and PB14 as the SPI2 data output (AN2606 Rev 71, Table 230);
+the pull-down is 30–50 kΩ (DS13737 Rev 10, Table 93). The SCA3300's own pull-up on CSB is
+only 7.5–36 µA (Doc 3165 Rev 3, Table 7), which would leave CSB of U13 at about 0.2–1.8 V
+against a low threshold of 0.33 × DVIO: U13 selected or undefined while the MCU drives
+the same MISO net. Contention is probable, not proven: whether the bootloader's SPI
+slave actually drives MISO was not checked in the reference manual. With R41 the line
+sits at about 2.9–3.0 V against the pull-down, above the 0.67 × DVIO high threshold.
+
+The other three lines have no resistor on the board, by decision:
+
+- `CS_ACC2` (PC3) and `CS_GYRO` (PC12) are not touched by the bootloader and rely on the
+  internal pull-ups of the SCA3300 and of the SCH16T (60–140 kΩ strong, 200–400 kΩ weak,
+  Doc 12898 Rev 2, Tables 10 and 11).
+- `GYRO_RST` (PB8) has no pull-down. While the MCU is in reset, or in the bootloader
+  (which makes PB8 the FDCAN1 receive pin), the SCH16T's own pull-up releases EXTRESN, so
+  the gyro is held in reset only from the moment the firmware drives the line low.
 
 ### Accelerometer: SCA3300 over ADXL355
 
@@ -430,16 +485,123 @@ The ADXL355's lower noise density buys nothing, because the design is not noise-
 error on the axis *along* the sight line. So mount each SCA3300 with **the sight axis on
 X or Y, never Z** — a free 1.5× on the budget's largest term.
 
-**Refinement — rotate the pair.** That rule is right for normal legs, but on a steep pitch
-shot the *perpendicular* axes dominate the inclination error, and one of them must be Z.
-Mount the two SCA3300s **rotated 90° about the sight axis** relative to each other: every
-shot geometry then has at least one sensor with good axes in the critical direction, and
-any common-mode bias becomes a visible disagreement instead of a shared error. Costs
-nothing; calibration absorbs the frames.
+**Refinement — rotate the pair. As built: 90° about the board normal, not about the sight
+axis.** The rule above is right for normal legs, but on a steep pitch shot the
+*perpendicular* axes dominate the inclination error, and on a part lying flat one of them
+is Z. Rotating one part 90° about the sight axis would put an X/Y axis there, but the
+sight axis lies in the board plane, so that needs a part standing on edge; an earlier
+version of this text described the pair that way, and the board does not do it.
+
+On the board U13 is at rotation 0 and U14 at rotation 90: **U14 is rotated 90° about board
+Z relative to U13.** Consequences:
+
+- Both parts have their Z axis on the board normal. The sight axis (the board's long axis)
+  lies along one in-plane axis on U13 and along the other in-plane axis on U14, so the
+  X/Y rule above holds for both.
+- An error common to the same-named in-plane axis of both parts (X of both, or Y of both)
+  acts along different board directions and shows up as a disagreement between them
+  instead of a shared error.
+- **The Z axes are parallel.** A Z error common to both parts stays common: the steep-shot
+  case above is not improved by this arrangement.
+
+Costs nothing; calibration absorbs the frames.
+
+**As placed (2026-12-20).** U13 at (129.0, 108.75), rotation 0; U14 at (151.75, 108.75),
+rotation 90; the ICM-42688-P between them. Murata's assembly instructions for the SCA3300
+(Doc 3165) ask for no signal or supply on the top layer under the component, and ground
+under it. Both parts were moved for that: inside both body outlines F.Cu now carries only
+ground stubs and ground vias (one GND track and one GND via under U13, two and two under
+U14, parsed from the board file). SPI2 and the neighbouring signals pass on B.Cu, with the
+four inner planes between them and the parts; several of those B.Cu lanes run under the
+edge of the outlines (x = 130.0–133.3 under U13, x = 148.3–149.2 under U14).
+
+Two things to watch at bring-up. Neither is solved, and neither has been measured:
+
+- **Mounting stress.** U14's body edge is 4.45 mm from the centre of mounting hole H3
+  (3.4 mm from the edge of the 2.1 mm hole), and U13's is 4.95 mm from the centre of dowel
+  hole H1. A clamping screw or a pressed dowel strains the board next to a part whose
+  offset can move with board strain. Record both accelerometers against screw torque, and
+  treat any re-torque as a reason to recalibrate.
+- **MCU heat.** The MCU body is 3.8 mm from U14's body (2.95 mm in X, 2.45 mm in Y; its
+  lead tips are 1.8 mm from U14's body) and 3.4 mm from U13's (1.7 mm in X, 2.95 mm in Y).
+  A running MCU can set up a temperature difference between the two accelerometers, or
+  across one of them. Compare the two die temperatures with the MCU running and sleeping.
 
 **Temperature comes from the die.** The SCA3300's internal sensor (18.9 LSB/°C,
 0.053 °C resolution) is read in the same SPI frame and measures what the MEMS actually
 experiences. Use it for compensation; an external TMP117 is redundant for this purpose.
+
+### Magnetometer coil polarity
+
+PNI fixes the coil connections for a north-east-down frame in the RM3100 user manual
+(Doc 1017252 V16.0, section 4.2.1 and Figure 4-4): the X coil has its DRVP end at the
+rear and DRVN at the front, the Y coil has DRVP on the left of the direction of travel
+and DRVN on the right, and the pad on the polarity-indicator side of the Sen-Z-f is
+ZDRVN. *"The Sen-XY-f is insensitive to the location of the polarity indicator, while the
+location of the polarity indicator is critical for the Sen-Z-f."*
+
+The design review of 2026-12-20 found the X and Z coils wired that way and the Y coils
+L2, L5 and L8 the other way round, which made every triad left-handed against the body
+frame of `software/firmware/attinav-core/src/survey.rs`. Fixed the same day: the three Y
+coils were turned 180° (rotation 0 now), and in each triad YINP crosses YINN once on
+B.Cu between two vias just behind the bias resistors (triad A: vias at (125.8, 54.3) and
+(127.4, 54.3)). The F.Fab chamfer of the Sen-Z-f footprint was a mirror image of PNI's
+Figure 3-4 and was corrected; its pads did not change. Read off the board file and the
+netlist, for all three triads: pad 1 of the X coil, on the XINP/XDRVP side, is the rear
+pad; pad 1 of the Y coil, on the YINP/YDRVP side, is the left pad; the polarity pad of
+the Sen-Z-f is on the ZINN/ZDRVN side and is the rear pad.
+
+**Open: the absolute sign is not settled by PNI's documents.** Figure 4-4 read as plain
+NED gives X positive when pointing north. The RM3100 Breakout Board manual (section 4.1)
+and the RM3100-CB manual (Doc 001936 V1.0, section 4.1) both say that *"when the module
+is pointing directly magnetic south, the x-axis reading will be maximized"*, and in the
+same paragraph that the y-axis reading is maximal pointing west, which is what NED gives.
+The two sentences are not consistent with each other either. The handedness is fixed by
+the layout; the overall sign has to be read on the first board.
+
+**Bring-up check, before any calibration.** Board level, component side up, northern
+hemisphere (field pointing north and down). Body frame: X toward the nose, Y to the
+right, Z down. Read the raw counts of each triad:
+
+| Nose pointing | X | Y | Z |
+|---|---|---|---|
+| magnetic north | positive, maximal | about 0 | positive |
+| east | about 0 | negative | positive |
+| south | negative | about 0 | positive |
+| west | about 0 | positive | positive |
+
+Turning the board component side down makes Z negative. The three triads must agree.
+
+- **All three axes of every triad inverted:** PNI's sign convention is the opposite of
+  the plain NED reading. The fix is a sign in the firmware; the hardware is right.
+- **One axis inverted on a triad:** that coil is assembled or wired the wrong way. The
+  triad is left-handed and the solver will not accept it.
+- **Two axes inverted on a triad:** two coils are wrong. This is a proper rotation, which
+  a calibration would absorb without complaint, so look at the raw signs first.
+
+### Decoupling distances accepted as placed
+
+The review called four decoupling capacitors loose. They are kept where they are.
+Distances are pad centre to pin centre, measured on the board file; in brackets, the
+nearest via of the same net to the pin.
+
+| Pin | Capacitor | Distance | Other capacitor on the same rail |
+|---|---|---|---|
+| MagI2C DVDD pin 14 (U2, U4, U6) | C4, C10, C16 | 4.05 mm (via at 1.0 mm) | pin 26 has C5, C11, C17 at 1.4 mm |
+| MCU VDD pin 64 | C36 | 3.5 mm (via at 1.3 mm) | pin 1, next to it, has C39 at 1.6 mm |
+| ICM-42688-P VDDIO pin 5 | C55 | 3.6 mm (via at 0.7 mm) | VDD pin 8 has C55 at 2.1 mm; the 10 nF C53 is 4.3 mm from pin 5 |
+| LDO input pin 1 | C28 | 3.45 mm | — |
+
+Reasons, which are a judgement and not a measurement:
+
+- The three `+3V3` pins each have their own via into the solid `+3V3` plane on In2, which
+  lies 0.1 mm from the ground plane on In3. The supply loop is set by those vias and the
+  plane pair, not by 2 mm more or less of track to the capacitor.
+- MagI2C pin 14 faces the coils. A nickel-terminated capacitor moved to that side would
+  come inside 10 mm of them; C4, C10 and C16 are already at 9.2 mm.
+- At the MCU corner a capacitor cannot come closer without entering the package courtyard.
+- The LDO input is different: `+5V` is a routed net, not a plane, so the plane argument
+  does not apply. It is the input of a linear regulator, with no fast edge to supply.
 
 ### MCU: STM32U585
 
@@ -512,9 +674,16 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    removable one that voids calibration when retorqued or swapped.
 4. **Spread the 3 coil sets as widely as the board allows** — simultaneously the
    gradiometer baseline and the mutual-coupling mitigation.
-5. **Time-multiplex the three RM3100s.** They actively drive their coils. At CC=200 a
-   3-axis read is ~5 ms, so three sequential sets is ~15 ms; hand tremor over 15 ms is
-   negligible, so the gradient measurement stays valid.
+5. **Time-multiplex the three RM3100s.** They actively drive their coils, so the firmware
+   measures one triad at a time, with both SPI buses idle while it integrates. At the
+   defaults (cycle count 400, 100 samples) that is about 14 ms per triad, 42 ms per round
+   of three and about 4.3 s per shot. These figures are computed from the datasheet rate
+   of 88 000 / cycle count axis measurements per second, not measured. An earlier version
+   of this rule gave ~15 ms for three sets at CC=200; that does not describe the default
+   shot. The triads are interleaved round by round, so the three means cover the same
+   4.3 s window and the gradient comparison stays valid; the motion gate brackets every
+   integration. The sequence is described in `software/firmware/README.md`, "Magnetic
+   hygiene of the acquisition".
 6. **LDO, never a switching regulator.**
 7. **No crystal at all.** The can lid is typically ferromagnetic, and nothing needs one:
    SPI runs from the internal oscillator, **USB FS runs crystal-free on HSI48 + CRS**, and
@@ -525,11 +694,17 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
 9. **The SCH16T gyro sits at the rear, with no plane under it.** Its lead frame is
    Ni-plated, so it stays ≥ 35 mm from any coil (44 mm as placed) and away from the
    accelerometers, which it would otherwise warm. Murata advises against a ground plane
-   under the package (*"possible electromagnetic interference effect"*, SCH16T datasheet
-   Doc 11624 §8.2, written for the whole series; the K20 full datasheet is not public).
+   under the package: *"A ground plane under the component is not recommended due to
+   possible electromagnetic interference effect to the SCH16T series component (ground
+   vias and lines can be freely routed)."* The sentence is in the K01 datasheet, Doc 11624
+   Rev 3, section 8.2; Rev 2 of the same document does not have it. The K20 full
+   datasheet (Doc 12898) and the application note APP 10871 are not public, so the wording
+   for the K20 itself is unverified.
    The datasheet names no layer or distance, so all five planes (In1–In4 and the B.Cu
    pour, the `+3V3` plane included) are opened under the body by the rule area
-   `U11_no_plane`, 9.5 × 12 mm. Ground vias and the part's own signals may cross it.
+   `U11_no_plane`, 9.5 × 12 mm, from (138.25, 128.0) to (147.75, 140.0). Against the
+   9.8 × 11.8 mm body outline that is 0.15 mm narrower on each long side and 0.1 mm longer
+   at each end. Accepted as it is: Murata gives no dimension to hold it to. Ground vias and the part's own signals may cross it.
    This rule is about the gyro, not the magnetometers: rule 1 still holds under the coils.
 
 ### Calibratable vs. not

@@ -40,7 +40,7 @@ the module depends on, not a design. See also
 | 1.1 | Board outline | **110 × 40 mm, 6 layers, 1.6 mm** |
 | 1.1b | Mechanical datum | **Flat seating face + 2 dowels at opposite ends of the long axis** (L ≥ 30 mm), plus clearance holes for clamping screws |
 | 1.2 | Coil cluster placement | **Non-collinear triangle in the forward zone**, ~40–50 mm long baselines |
-| 1.3 | Carrier interface | **UART over 8-pin 1.0 mm latching FFC**, interleaved-ground pinout; USB-C direct to the MCU, separate. Compliant link is **required** by the bonded datum |
+| 1.3 | Carrier interface | **UART over 8-pin 1.0 mm latching FFC**, interleaved-ground pinout; USB direct to the MCU on a JST SH pigtail header, separate. Compliant link is **required** by the bonded datum |
 | 1.4 | Supply from carrier | **5 V**, local low-noise LDO to 3.3 V |
 | 1.5 | Accelerometer count | **2** |
 | 1.6 | Gyro | **Keep** — 1× ICM-42688-P; **added 2026-12:** 1× SCH16T-K20 for dynamic attitude |
@@ -60,7 +60,7 @@ One rigid PCB, 110 × 40 mm, spanning the non-conductive nose into the machined 
     └──────────────────────────────┴──────────────────────────────┘
       POM/PEEK nose (non-conductive)   machined aluminium chassis
       x = 0 … 55  magnetometers        x = 55 … 110  electronics
-      A–B ~28 mm, A–C / B–C ~36 mm     datum dowels L ≈ 44 mm
+      A–B 25.0 mm, A–C / B–C 33.9 mm   datum dowels 52.2 mm apart
                                                           carrier end →
 ```
 
@@ -73,6 +73,19 @@ header on the west edge at y = 136, not a USB-C receptacle. An independent place
 review on 2026-12-20 kept this zone order (gyro ≥ 35 mm from coil C and clear of the
 accelerometers, FFC at the rear) and reworked the blocks inside it.
 
+Measured on the board file on 2026-12-20, from footprint positions:
+
+| Quantity | Value | How |
+|---|---|---|
+| Baseline A–B | **25.0 mm** | centroid of the three coil origins of each triad (A = L1–L3, B = L4–L6, C = L7–L9); the MagI2C origins U2/U4/U6 give the same figures |
+| Baseline A–C, B–C | **33.9 mm** each | same; C is 12.5 mm across and 31.5 mm along the board from A and from B |
+| Dowel span | **52.2 mm** | H1 (126, 100) to H2 (154, 144), the two holes the schematic names `DowelHole`. They sit on a diagonal of the hole rectangle: 44.0 mm along the board, 28.0 mm across. H3 and H4 are the clamping-screw holes on the other diagonal |
+| Triad C coils to the nose boundary | 11.2 mm | last coil body edge at y = 83.75, boundary at y = 95 |
+| Nearest hole to a coil | H1 at 19.3 mm, H3 at 21.6 mm | hole centre to coil body, both to triad C |
+
+Both dowels are in the chassis half (y = 100 and y = 144); the sketch shows one in the
+nose, which is not what was built.
+
 **Keep it one board.** The coils' orientation relative to the datum is then fixed by the
 FR4 itself, with no mechanical interface to drift.
 
@@ -81,9 +94,12 @@ an **8 × 20 mm block** — coils (8 × 8) + ≥5 mm gap (PNI: caps away from co
 decoupling (7 × 7). With the ASIC toward the chassis, triad C's envelope can end exactly
 at the nose boundary (x = 55) while its **coils end at x ≈ 43, leaving 12 mm of clearance
 to the aluminium** — satisfying H1's ≥10 mm without moving the boundary. It is also the
-right choice for SPI routing, since all three ASICs then face the MCU. A and B stacked at
-the nose tip, C at mid-height on the right, gives the baselines above — verified by
-placement calculation: A–B 28.0, A–C 35.8, dowel L 44.0 mm, θ 0.016°.
+right choice for SPI routing, since all three ASICs then face the MCU. A and B side by
+side at the nose tip and C on the centre line further back give, as placed: A–B 25.0 mm,
+A–C and B–C 33.9 mm, dowel span 52.2 mm, θ = 0.013° for a reamed fit (δ = 0.006 mm, see
+1.1b). The planning figures this paragraph used to quote (A–B 28.0, A–C 35.8, L 44.0 mm,
+θ 0.016°) were a placement calculation made before layout; C's coils end 11.2 mm from the
+boundary, not 12.
 
 Place `[G1] [G2]` adjacent so they share temperature and mechanical stress — that makes
 their disagreement a meaningful fault signal rather than a thermal artefact.
@@ -99,8 +115,8 @@ puts the dowels in the chassis zone only, so two *serial* length requirements st
 - **Useful-gradiometer floor ≈ 90 × 40 mm** — A–C ≥ 30 mm (3× margin on the 210 nT/m
   threat) needs a ~48 mm nose, and L ≥ 30 mm needs a ~41 mm chassis. **35 mm width does
   not work** at any reasonable length: A–B drops to 23 mm and L falls short.
-- **110 × 40 chosen** — ~20 mm of length slack over the gradiometer floor, A–C ≈ 36 mm,
-  3.6× margin, L = 44 mm. Raw component utilisation is only ~27 %, so *area* is not the
+- **110 × 40 chosen** — ~20 mm of length slack over the gradiometer floor. As placed:
+  A–C = 33.9 mm, 3.4× margin, dowel span 52.2 mm. Raw component utilisation is only ~27 %, so *area* is not the
   constraint — *length* is, because the two requirements are serial.
 
 A **one-piece aluminium housing** (acceptable since H1 was downgraded) lets the dowels
@@ -152,8 +168,8 @@ Also note this supersedes rule 4 ("spread as widely as the board allows") in
 [README → Magnetic hygiene rules](README.md#magnetic-hygiene-rules). Averaging makes
 baseline a soft constraint; **distance from the battery and laser is the hard one.**
 
-If the housing forces a shrink: down to ~90 × 40 mm costs only ~6 mm of A–C baseline
-(3.6× → 3× margin) and nothing in the error budget. Below that, with the hybrid housing,
+If the housing forces a shrink: down to ~90 × 40 mm costs only ~4 mm of A–C baseline
+(3.4× → 3× margin) and nothing in the error budget. Below that, with the hybrid housing,
 either the dowel span or the gradiometer baseline must give — and keep the width at 40 mm
 either way.
 
@@ -162,16 +178,21 @@ either way.
 The error budget allocates **0.03° to sight-axis alignment**. Two locating features
 separated by *L*, each with radial clearance δ, permit a rotation of **θ ≈ 2δ/L**:
 
-| Fit | δ | L = 43 mm | L = 25 mm |
+| Fit | δ | L = 52.2 mm (as placed) | L = 28 mm (across the width) |
 |---|---|---|---|
-| Reamed + ground dowel (H7/h6) | 0.006 mm | **0.014°** | 0.024° |
-| Machined, loose | 0.02 mm | 0.047° | 0.092° |
-| M2 clearance hole only | 0.15 mm | 0.35° | 0.60° |
+| Reamed + ground dowel (H7/h6) | 0.006 mm | **0.013°** | 0.025° |
+| Machined, loose | 0.02 mm | 0.044° | 0.082° |
+| M2 clearance hole only | 0.15 mm | 0.33° | 0.61° |
+
+The table is θ = 2δ/L recomputed on 2026-12-20 for the spans on the board; the earlier
+columns, headed 43 mm and 25 mm, did not all follow from the formula.
 
 **So: dowels locate, screws only clamp.** And — correcting the earlier floorplan — the
-dowels go at **opposite ends of the long axis**, not straddling the accelerometers.
-Straddling them across the 40 mm width gives L ≈ 25 mm, which even with a machined fit
-lands at 0.024°, consuming most of the allocation for no reason.
+dowels go at **opposite ends of the long axis**, not straddling the accelerometers. As
+placed they are H1 and H2, on a diagonal, 52.2 mm apart.
+Straddling the accelerometers across the 40 mm width gives L = 28 mm with the hole pattern
+used, which even with a reamed fit lands at 0.025°, consuming most of the allocation for no
+reason.
 
 Plus a **flat seating face** against the chassis for out-of-plane constraint, which
 dowels cannot provide.
@@ -199,7 +220,8 @@ GND  5V  GND   TX   RX  /EN QUIET GND
 5 V sits between two grounds so its return is adjacent on both sides and the supply
 current loop is as small as the cable allows; the UART pair is flanked from the power pin.
 1.0 mm over 0.5 mm: more robust, inspectable, and eight positions is all that is needed.
-Basic parts at JLCPCB.
+The module-side connector, Molex 200528-0080 (LCSC C6074066), is an **Extended** part at
+JLCPCB, not a Basic one.
 
 **Why a compliant link is required, not merely convenient.** Housing path 2 bonds the board
 to the chassis and captures its position by calibration. Anything that afterwards moves or
@@ -297,7 +319,7 @@ so the constraints are not lost, and hand it to whoever builds the instrument.
 |---|---|---|
 | H1 | *Preferred, not blocking:* non-conductive section (POM/PEEK) over the magnetometer zone, ≥10 mm clearance to any aluminium | Eddy currents — **downgraded to low risk**, PNI is silent on non-ferrous metal. See [below](#h1--the-eddy-current-problem) |
 | H2 | **Machined aluminium chassis recommended** — flat seating face + 2 dowel bosses, L ≥ 30 mm. **The hard requirement is dimensional *stability*, not locating precision** | With the board bonded (H12) and the sensor→sight-axis transform calibrated, dowel clearance is irrelevant; only later movement matters. **JLCPCB drills to ±0.075 mm position, so the PCB's own holes cannot be precision locators** — bond + calibrate is the working path. See [below](#the-housing-requirement-corrected) |
-| H3 | **Non-magnetic dowels** — brass or ceramic | Hard iron 50 mm from the coils |
+| H3 | **Non-magnetic dowels** — brass or ceramic | Hard iron close to the coils: as placed, dowel hole H1 is 19 mm from the nearest coil of triad C (H2 is 62 mm away). The same applies to the screw in H3, 22 mm from that triad |
 | H4 | **No speaker, no vibration motor, anywhere.** Audible feedback only via a **piezoelectric element** — verify the part is genuinely piezo, not an electromagnetic buzzer sold as one | Permanent magnets, and the motor's **moves** — not calibratable |
 | H5 | **Captive LiPo pouch cell, not an 18650** | 18650s have **steel cans**. Pouch cells use aluminium laminate |
 | H6 | Battery **rearmost**, ≥100 mm from the coil zone | Its current varies with load |
@@ -393,7 +415,7 @@ stability and thermal grounds, not the 2δ/L number.
 1. **Machined chassis + precision dowels** — precision *and* stability. **Not available as
    drawn with JLCPCB-drilled holes**: hole position tolerance is ±0.075 mm and NPTH
    diameter ±0.05–0.08 mm, so the board-side holes alone give δ ≈ 0.1 mm radial and
-   θ ≈ 0.26° at L = 44 mm. To use this path the PCB holes must be **drilled undersize at
+   θ ≈ 0.22° at the 52.2 mm dowel span. To use this path the PCB holes must be **drilled undersize at
    fab and match-drilled or reamed in the housing fixture** after assembly. Extra process;
    only worth it if the module must be removable.
 2. **Stable housing + bonded board + calibrated transform** — **the default with JLCPCB.**
@@ -406,11 +428,11 @@ stability and thermal grounds, not the 2δ/L number.
 **Where 2δ/L still applies:** if the module is ever **removed and refitted** (service,
 carrier swap), dowel precision sets the repeatability — and H12 says recalibrate anyway.
 
-| Fit | δ (radial) | θ at L = 43 mm |
+| Fit | δ (radial) | θ at L = 52.2 mm |
 |---|---|---|
-| Reamed + ground dowel (H7/h6) | 0.006 mm | 0.014° |
-| Machined, loose | 0.02 mm | 0.047° |
-| Printed hole | ~0.15 mm | 0.40° |
+| Reamed + ground dowel (H7/h6) | 0.006 mm | 0.013° |
+| Machined, loose | 0.02 mm | 0.044° |
+| Printed hole | ~0.15 mm | 0.33° |
 
 ### Assumed zoning
 
@@ -446,7 +468,7 @@ order time; they move.
 | **Stackup** | **JLC06161H-3313**: 35 µm outer, **15.2 µm (0.5 oz) inner**; 3313 0.099 / core 0.55 / **2116 0.109** / core 0.55 / 3313 0.099 mm | Rev A's intent, confirmed. In2/In3 (L3/L4) sit across the 0.109 mm 2116 — the tight plane pair survives. Inner copper is 0.5 oz, not 1 oz |
 | **Assembly tier** | Economic honours no process requests; 6-layer + fine pitch + special paste + consignment | **Standard PCBA** |
 | **Datum** | Hole position ±0.075 mm; NPTH ±0.05–0.08 mm | PCB holes cannot be precision locators → **bond + calibrate** (housing path 2). See [H2](#housing-and-system-requirements) |
-| **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Floorplan used 2 mm: A–B becomes 27 mm, nothing else changes |
+| **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Met as placed (checked on the body outlines in the board file). A–B is 25.0 mm |
 | **Footprint density** | IPC-7351B **medium or low** only | Courtyards accordingly; PNI's reduced-paste apertures go on the paste layer in your footprints |
 
 ### Design rules (6-layer)
@@ -454,7 +476,7 @@ order time; they move.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.5 mm (Rev A) |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 259 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -482,12 +504,32 @@ the `.kicad_pcb`/`.kicad_pro`, so a fresh project does not inherit it.
 | Copper to edge clearance | 0.25 mm | keep |
 | Hole to hole clearance | 0.25 mm | keep — but **check PTH-to-PTH ≥ 0.45 mm by eye**; KiCad has one field, JLCPCB has two limits (via 0.2, PTH pad 0.45) |
 
-**Net Classes** — keep Rev A's, they are JLCPCB-safe
+**Net Classes** — as defined in `attinav.kicad_pro` on 2026-12-20, all JLCPCB-safe
 
-| Class | Clearance | Track | Via dia / drill |
-|---|---|---|---|
-| Default | 0.2 | 0.25 | 0.6 / 0.3 |
-| Power | 0.2 | 0.7 | 1.0 / 0.5 |
+| Class | Clearance | Track | Via dia / drill | Nets |
+|---|---|---|---|---|
+| Default | 0.2 | 0.25 | 0.6 / 0.3 | everything not matched below: 65 nets, the supplies included |
+| MagFine | 0.15 | 0.15 | 0.6 / 0.3 | 64 nets, assigned by name pattern: every MagI2C pin net (`Net-(U2-*`, `Net-(U4-*`, `Net-(U6-*`), the Sen-Z polarity nets, `/SPI_*`, `/CS_MAG*`, `/DRDY_MAG*`, `/AVDD_EN*`, `/TEMP_MAG*`, `/MAG*/AVDD_SW`, and on the accelerometer side `/ACC_SCLK`, `/ACC_MISO`, `/ACC_MOSI`, `/CS_ACC1`, `/CS_ACC2`, `/CS_IMU`, `/IMU_INT` |
+| Power | 0.2 | 0.7 | 1.0 / 0.5 | **none** — the class is left over from Rev A and no net is assigned to it |
+
+The netclass track width is only the default the router starts from; the floor is the
+0.15 mm board constraint above. As routed, MagFine nets are 0.15 mm throughout. Default
+nets are drawn at 0.3 mm (329 segments), 0.25 mm (44), 0.2 mm (80) and 0.15 mm (283). No
+track is 0.7 mm wide: `+3V3` and `GND` are carried by the planes, and no supply uses the
+Power class. `attinav.kicad_dru` lowers the clearance to 0.15 mm between the pads of the
+0.4 mm-pitch packages (U2, U4, U6, U10) and for tracks at the MagI2C pads.
+
+**`+3.3VA` as routed.** The analog rail has no plane. It is a single track tree on F.Cu
+and B.Cu, 0.2–0.3 mm wide, that starts at R28 (pad 2) with the 22 µF and 100 nF of the RC
+split (C26, C27) and test pad TP8. Close to R28 it forks:
+
+- one branch, 16 mm long, to the MCU's VDDA pin (U9 pin 13) and its decouplers C40, C41;
+- the other is a daisy chain to the accelerometers: C49 and U14 VDD (23 mm of track from
+  R28), C50 and U14 DVIO (51 mm), C46 and U13 DVIO (69 mm), then under U13 on B.Cu to C45
+  and U13 VDD (82 mm).
+
+So U13 is supplied through U14's decoupling nodes, at the end of 82 mm of track. Lengths
+are path lengths traced on the board file, not a resistance or noise measurement.
 
 **Physical Stackup** — 6 copper layers, 1.6 mm, **JLC06161H-3313**
 
@@ -514,12 +556,77 @@ and silkscreen as you like — neither is magnetically relevant.
 
 | Part | JLCPCB / LCSC | Status (Nov 2026) | Action |
 |---|---|---|---|
-| **RM3100** (coils + MagI2C) | LCSC C464558 | Listed; **JLCPCB assembly status unconfirmed** — part page unreadable. Odd-form 6.35 mm solenoid risks *"large and difficult to process"* rejection | Check in parts library / pre-order. Fallback: **consign** |
-| **SCA3300-D01-1** | JLCPCB C2655105 | **364 in stock**, SMT, Economic & Standard. *"PCB assembly fixture needed to protect and support this part"* | Order through JLCPCB; expect a fixture charge |
-| **MCU — STM32U575RGT6** (decided 2026-11-01) | **LCSC C5270980** | Non-Q LQFP-64, 1 MB flash, 784 KB RAM; **41 in stock** at ~$5.24, JLCPCB Extended part. Pin-identical to U585RIT6 (U585 = U575 + crypto accelerators, not needed). U585RIT6 (C5271042) out of stock at LCSC, in stock at ST eStore only | **Buy the needed units now** (stock is thin). U585RIT6 is a zero-change drop-in upgrade. No MCU consignment. Verify the listing is ST-branded, not the GD32F527 "similar" part |
-| **ICM-42688-P** | JLCPCB C54308212 | **Tokmas clone only**; genuine TDK not stocked | Role is a motion flag, so the clone is tolerable — but **consign genuine** since you are consigning anyway |
-| **TPS7A2033PDBVR** | LCSC C2862740 | 153 k in stock, Extended part | Order; accept the loading fee |
-| Pt1000 non-magnetic, ESD array, TVS | — | Verify at order time | — |
+Stock moves: the status column says what was seen when the row was written, without
+counts. Check the live listing at order time.
+
+| Part | JLCPCB / LCSC | Status | Action |
+|---|---|---|---|
+| **RM3100** (coils + MagI2C) | LCSC C464558 | Listed (Nov 2026), but the listing does not say whether one unit is the ASIC alone or the full set, and the part is not in the JLCPCB assembly library. Odd-form 6.35 mm solenoid risks *"large and difficult to process"* rejection | **Consign** (decided 2026-12-20) |
+| **SCA3300-D01-1** | JLCPCB C2655105 | Stocked, Extended, SMT (Nov and Dec 2026). *"PCB assembly fixture needed to protect and support this part"* | Order through JLCPCB; expect a fixture charge |
+| **MCU — STM32U575RGT6** (decided 2026-11-01) | **LCSC C5270980** | Non-Q LQFP-64, 1 MB flash, 784 KB RAM; stocked, JLCPCB Extended part (Nov and Dec 2026; the quantity changed a lot between the two looks). Pin-identical to U585RIT6 (U585 = U575 + crypto accelerators, not needed). U585RIT6 (C5271042) was out of stock at LCSC in Nov 2026 | U585RIT6 is a zero-change drop-in upgrade. No MCU consignment. Verify the listing is ST-branded, not the GD32F527 "similar" part |
+| **ICM-42688-P** | **LCSC C1850418** (genuine TDK InvenSense) | Stocked, Extended (Dec 2026). Corrects the Nov 2026 entry, which named C54308212 — a Tokmas clone — as the only option | Order the genuine part through JLCPCB; no consignment needed |
+| **SCH16T-K20** | not at LCSC / JLCPCB | Only the K01 and K10 variants are listed there. Ordering code `SCH16T-K20-1` and its packing suffix to be confirmed with a distributor | **Consign** |
+| **TPS7A2033PDBVR** | LCSC C2862740 | Stocked, Extended part | Order; accept the loading fee |
+| **FFC connector, Molex 200528-0080** | LCSC C6074066 | Extended part, bottom contact | Order |
+| Pt1000, non-magnetic passives | — | See [Sourcing](#sourcing--bom-state-2026-12-20) | — |
+
+### Sourcing — BOM state, 2026-12-20
+
+Every schematic symbol that stands for a part now carries `MPN`, `Manufacturer`, `LCSC`
+and `Rating` fields (118 of 150 symbols; the other 32 are holes, solder jumpers, test pads
+and the Tag-Connect pad pattern, which have no part). **The schematic fields are the
+source of truth**; the scratch BOM they were prepared from is not kept, and differs from
+them on purpose for D2 and R1/R9/R17. The fields have not been pushed to the footprints
+yet, which is what the 118 schematic-parity warnings of the DRC report (Phase 5 status).
+This section records the choices that are not obvious from the schematic, and what is
+still open.
+Distances are measured on the board file, pad copper to the nearest coil body.
+
+**Open — parts inside the "~10 mm from a coil" rule with nickel terminations.** The rule
+(Phase 2, and README "Rev B architecture") asks for non-magnetic capacitors within ~10 mm
+of a coil. As placed, eight capacitors break it. Their nickel is static hard iron, fixed
+to the board and absorbed by calibration, so this is a deviation from the stated rule and
+not a known error source; it stays open until the parts are moved, replaced, or the rule
+is reworded.
+
+| Parts | Value | Distance | State |
+|---|---|---|---|
+| C3, C4, C9, C10, C15, C16 | 100 nF 0402 | 9.1–9.2 mm | No non-magnetic 100 nF was found in 0402. Standard part kept (Samsung CL05B104KO5NNNC). Option: change the footprint to 0603 and fit Knowles 060330160104JXT (LCSC C2170606) |
+| C12 | 10 µF 0603 | 8.5 mm from L8 | No non-magnetic 10 µF was found in any small case. Standard part kept. C6 and C18, which do the same job on the other two triads, are beyond 10 mm |
+| C1 | 1 nF 0402 | 8.9 mm from L8 | A non-magnetic part exists (Vishay VJ0402Y102KCAAC), but no confirmed distributor stock. Standard part kept in the schematic |
+
+**Open — resistors near the coils.** The eighteen 121 Ω series resistors of the coil drive
+lines sit 3–7 mm from the coils and are standard thick-film parts with a nickel barrier.
+No stocked non-magnetic equivalent was found (Vishay PNM0402E1210BST1 is in the datasheet
+range but has no distributor listing). The rule as written names only capacitors and the
+Pt1000; these resistors are closer to the coils than any capacitor.
+
+**Chosen.**
+
+- **R1, R9, R17** (10 kΩ 0.1 %, Pt1000 dividers, 11 mm from a coil): Vishay
+  PNM0402E1002BST1, non-magnetic termination, LCSC C2076169.
+- **Pt1000 (TH1–TH3, 1.4 mm from a coil):** IST P1K0.0603.3FC.B.S flip chip, thin-film gold
+  pads. Two things to settle before ordering: IST has to confirm that the pad stack is
+  non-magnetic (the datasheet names no nickel layer but does not say "non-magnetic"), and
+  the chip's land pattern differs slightly from the stock `R_0603` footprint on the board.
+  Not at LCSC: consigned or hand-fitted. Fallback with a nickel barrier, assembled by
+  JLCPCB: LCSC C7427332.
+- **RM3100 parts and the SCH16T-K20:** consigned.
+- **D2:** yellow-green LED, KT-0603YG (LCSC C2289). A true-green LED with a forward voltage
+  around 3.1 V barely lights through 1 kΩ from 3.3 V.
+- **C28** on `+5V`: 10 µF X5R 25 V (Samsung CL10A106MA8NRNC), not the 10 V X7R used for the
+  other 10 µF positions.
+- **TVS D6, D8:** the Vishay SMF5V0A, not the Littelfuse SMF5.0A. Both have the same
+  voltages, but Vishay specifies 5 µA maximum leakage at 5 V (Doc 86330 Rev 1.1) where
+  Littelfuse specifies 400 µA. The schematic carries `SMF5V0A-E3-08` with a link to
+  Vishay document 85881; the figures quoted here were read in Doc 86330, the `-M` series,
+  so check the ordering code against the document at order time.
+
+**To fix at order time.**
+
+- The `Datasheet` field of TH1–TH3 points at a Heraeus TO-92 document, not at the IST
+  flip chip. Left as it is until the Pt1000 is finally chosen.
+- R41 (4.7 kΩ, UNI-ROYAL 0402WGF4701TCE) has no LCSC number yet.
 
 ### Consignment
 
@@ -528,7 +635,8 @@ flow. Only parts with a JLC number (or engineer approval for a new part) can be 
 a consigned part number **cannot be mixed** with the JLCPCB-stocked same part in one order;
 ~**$45 customs handling** per parcel (<5000 CNY), duties on you; packaging instructions
 appear in the order flow and are strict. Consigned parts are not tested. Budget one
-consignment parcel per build covering the RM3100 sets, genuine gyro, and any non-stock MCU.
+consignment parcel per build covering the RM3100 sets, the SCH16T-K20, the Pt1000 flip
+chips and any non-magnetic passive that JLCPCB does not stock.
 
 ### Solder paste
 
@@ -555,7 +663,9 @@ assume.
 - [ ] Source **non-magnetic MLCCs** (Cu/Ag termination) **only where a capacitor must sit
       within ~10 mm of a coil.** PNI's rule is to keep capacitors — tantalums especially —
       *away* from the coils, so decoupling belongs at the MagI2C. Standard MLCCs are fine
-      there.
+      there. **Still open (2026-12-20):** eight capacitors ended up 8.5–9.2 mm from a coil
+      and no non-magnetic part was found for seven of them — see
+      [Sourcing](#sourcing--bom-state-2026-12-20).
 - [ ] Confirm the assembler can use **halide-free solder paste** — PNI requires it for the
       sensor coils, for both reflow and cleaning. Non-negotiable and easy to miss.
       **At JLCPCB there is no checkbox for this.** Their line uses Type 4 lead-free
@@ -565,11 +675,15 @@ assume.
       production to get written confirmation.
 - [ ] **Pt1000 ×3 in a verified non-magnetic package.** SMD thin-film RTDs typically carry
       Ni-barrier terminations like MLCCs — the platinum element is clean, the package may
-      not be. Leaded element or confirmed Cu/Ag terminations.
+      not be. Leaded element or confirmed Cu/Ag terminations. **Part chosen 2026-12-20,
+      not yet verified:** IST P1K0.0603.3FC.B.S flip chip — see
+      [Sourcing](#sourcing--bom-state-2026-12-20).
 - [ ] **TMP117: at most one**, as a board-level thermal-soak reference. The SCA3300's
       internal die sensor (18.9 LSB/°C, 0.053 °C) is the correct source for accelerometer
       compensation, so the two per-accel TMP117s are dropped.
-- [ ] **USB-C ESD array** (TPD4E05U06 class) and **TVS on 5 V in** — previously missing.
+- [x] **USB ESD protection and TVS on 5 V in** — previously missing. On the schematic as
+      USBLC6-2SC6 on the data pair and an SMF5V0A on each 5 V input (the TPD4E05U06 idea
+      was dropped with the USB-C receptacle).
 - [ ] Source **non-magnetic M2 hardware** — brass, titanium or nylon.
 - [ ] **Screen candidate hardware and materials with a smartphone magnetometer.** Any app
       exposing the raw sensor works; A/B against a known-non-magnetic reference rather
@@ -649,28 +763,44 @@ placement later.
         accelerometers and the IMU (the MCU has no free SPI bus): `CS_GYRO`, `GYRO_RST`
         (EXTRESN), `GYRO_DRY` (DRY_SYNC). Fed from `+3V3`: 41 mA through the 4.7 Ω RC split
         of `+3.3VA` would drop 0.2 V. No load switch — an unpowered part would clamp the
-        shared bus — so it idles in low-power mode (10 mA max). Capacitors per Murata
+        shared bus — so it stays powered and is **held in reset by the firmware**
+        (`GYRO_RST` low, `CS_GYRO` high): the part is populated but not used, there is no
+        driver for it. Capacitors per Murata
         Doc 11624 Table 81: 1 µF on VREGD and on V3P3 pin 17, 10 µF on VREGA, 100 nF on
         V3P3 pin 8 and on VDDIO; TA8/TA9 to GND, pin 2 floating. The K20 is pin-identical
         to the K01 (Doc 12898 Rev 2 against Doc 11624 Rev 6). Symbol `attinav:SCH16T-K20`,
         footprint `attinav:Murata_SCH16T_SOIC-24` (Doc 11624 land pattern). Neither
         `CS_GYRO` nor `GYRO_RST` has a pull resistor: the firmware must hold CS high and
         drive reset from boot, and must not pull or drive `GYRO_DRY` while unused.
+        **"Held in reset" is therefore true only while the firmware runs.** While the MCU
+        is in reset, or in the ROM bootloader (which makes PB8 the FDCAN1 receive pin,
+        AN2606 Rev 71 Table 230), the SCH16T's own pull-up releases EXTRESN and the gyro
+        is out of reset; Murata gives 10 mA max for its low-power mode (Doc 12898 Rev 2
+        Table 2) and specifies no current for EXTRESN held low. `CS_GYRO` then rests on
+        the SCH16T's internal pull-up (60–140 kΩ strong, 200–400 kΩ weak, Doc 12898 Rev 2
+        Tables 10 and 11).
   - [ ] **Open from the accel sheet:** the `attinav:SCA3300-D01` symbol types MISO (pin 6)
         as *Output*, so two parts on SPI2 raise ERC "Output connected to Output". The pin is
         high-Z when CSB is high — change its type to **Tri-state** in the symbol editor,
         then Update Symbols from Library. Also expected and benign: ICM FSYNC
         (bidirectional) tied to GND warns against the GND `PWR_FLAG`.
-  - [x] **`interface.kicad_sch`** — 8-pin 1.0 mm FFC, Molex 200528-0080 (Easy-On, **front
-        flip**, bottom contact — corrected 2026-12-20: this line said BackFlip, and the
-        connector was placed with its mouth toward the board; the cable enters on the
-        actuator side, opposite the solder tails, so J4 sits tails-inboard with the mouth
-        at the rear edge), pinout `GND 5V GND TX RX EN QUIET GND`, hold-downs to
+  - [x] **`interface.kicad_sch`** — 8-pin 1.0 mm FFC, J4 = Molex 200528-0080 (Easy-On,
+        right-angle, bottom contact, 8 circuits; LCSC C6074066), footprint
+        `Connector_FFC-FPC:Molex_200528-0080_1x08-1MP_P1.00mm_Horizontal`. As placed
+        (2026-12-20) the contact tails are inboard (pads 1–8 at y = 142.34) and the body
+        runs to y = 147.44, 2.56 mm from the rear edge, so the cable leaves rearward. **The
+        actuator type is not settled in this repository:** the KiCad library describes the
+        footprint as "Easy-On BackFlip", a note written here on 2026-12-20 called the part
+        front flip, and the schematic field only says "flip lock". Read it off the Molex
+        drawing before the cable and the housing are designed; the placement does not
+        depend on it. Pinout `GND 5V GND TX RX EN QUIET GND`, hold-downs to
         GND. 100 Ω series on TX, RX, EN and QUIET; test pads on the connector side of every
         signal and 5 V. TX/RX are named from this module's side.
   - [x] **`mag.kicad_sch` — RM3100 triad**, instanced as `MAG1..3` on the root. Per instance:
         MagI2C 13156 (`attinav:RM3100_MagI2C`), 2× Sen-XY-f + 1× Sen-Z-f, **6× 121 Ω** in
-        series with each DRV pin (IN pins direct to the coil, Z polarity: ZINN ↔ pin `1_POL`),
+        series with each DRV pin (IN pins direct to the coil, Z polarity: ZINN ↔ pin `1_POL`;
+        Y coil connections swapped on 2026-12-20 to follow PNI Figure 4-4 — see README,
+        "Magnetometer coil polarity"),
         **REXT 33 kΩ** to GND, 2× 100 nF on DVDD + 10 µF bulk, **AVDD via TPS22917DBV load
         switch** (CT 1 nF, QOD open, EN = sheet pin `AVDD_EN`) with **solder-jumper bypass**,
         1 µF + 100 nF on AVDD, **PT1000 (0603) + 10 kΩ 0.1 % divider → sheet pin `TEMP`**.
@@ -708,13 +838,13 @@ placement later.
       | Function | Pins | Net |
       |---|---|---|
       | SPI1 → 3× RM3100 | PA5 SCK, PA7 MOSI, PA6 MISO | `SPI_SCLK/MOSI/MISO` |
-      | Mag chip selects | PC6, PC2, PB2 | `CS_MAG1..3` |
+      | Mag chip selects (100 k pull-ups R37, R38, R39) | PC6, PC2, PB2 | `CS_MAG1..3` |
       | Mag data-ready (EXTI 7, 1, 0 — distinct lines) | PC7, PC1, PB0 | `DRDY_MAG1..3` |
       | Mag AVDD switches | PC8, PH1, PC4 | `AVDD_EN1..3` |
       | Pt1000 dividers (ADC1_IN16, IN1, IN14) | PB1, PC0, PC5 | `TEMP_MAG1..3` |
       | SPI2 → 2× SCA3300 + ICM-42688-P + SCH16T-K20 | PB13 SCK, PB15 MOSI, PB14 MISO | `ACC_SCLK/MOSI/MISO` |
-      | Accel / IMU chip selects, IMU interrupt (EXTI 9) | PB12, PC3, PB10; PC9 | `CS_ACC1`, `CS_ACC2`, `CS_IMU`; `IMU_INT` |
-      | Gyro chip select, reset, data-ready (EXTI 2) | PC12, PB8, PD2 | `CS_GYRO`, `GYRO_RST`, `GYRO_DRY` |
+      | Accel / IMU chip selects (4.7 k pull-up R41 on `CS_ACC1`, 100 k pull-up R40 on `CS_IMU`, none on `CS_ACC2`), IMU interrupt (EXTI 9) | PB12, PC3, PB10; PC9 | `CS_ACC1`, `CS_ACC2`, `CS_IMU`; `IMU_INT` |
+      | Gyro chip select, reset, data-ready (PD2 is EXTI line 2, not enabled: the gyro is held in reset) | PC12, PB8, PD2 | `CS_GYRO`, `GYRO_RST`, `GYRO_DRY` |
       | Carrier UART (LPUART1, wake-capable) | PA2 TX, PA3 RX | `UART_TX`, `UART_RX` |
       | `QUIET` (open-drain out) | PA15 | `QUIET` |
       | USB FS device | PA11 DM, PA12 DP | via USBLC6-2SC6 to the JST SH header |
@@ -723,6 +853,23 @@ placement later.
       | Status LED | PA0 | — |
       | Spare on test pads (ADC-capable) | PA1, PA4 | `TP_PA1`, `TP_PA4` |
       | Supplies | VDD ×3 + VBAT ← `+3V3`; VDDA ← `+3.3VA`; VDDUSB ← `+3V3`; VCAP 4.7 µF | — |
+
+      The EXTI lines in use are 7, 1 and 0 for the magnetometers and 9 for the IMU, as in
+      `software/firmware/attinav-fw/src/board.rs`.
+
+      **Chip-select pull-ups, added 2026-12-20:** R37 (`CS_MAG1`), R38 (`CS_MAG2`), R39
+      (`CS_MAG3`) and R40 (`CS_IMU`), 100 kΩ to `+3V3`, so that these four devices stay
+      deselected while the MCU is in reset or in the ROM bootloader. All are more than
+      10 mm from any coil (R38 12.5 mm, the others 17 mm or more).
+
+      **R41, 4.7 kΩ from `CS_ACC1` to `+3V3`, at (134.75, 113.75).** With BOOT0 high the
+      ROM bootloader makes PB12 the SPI2 chip-select input with a 30–50 kΩ pull-down and
+      PB14 the SPI2 data output (AN2606 Rev 71 Table 230, DS13737 Rev 10 Table 93). The
+      SCA3300's CSB pull-up is only 7.5–36 µA (Doc 3165 Rev 3 Table 7), so U13 could be
+      selected while the MCU drives the same MISO net. Contention is probable, not
+      proven. `CS_ACC2` (PC3) and `CS_GYRO` (PC12) are not touched by the bootloader and
+      rely on the internal pull-ups of their parts. The full reasoning is in README,
+      "Rev B architecture".
 
       Note for firmware: the `TEMP_MAGn` dividers are fed from `+3V3` while VREF+ = VDDA =
       `+3.3VA` (≈60 mV lower). Measure ratiometrically against VREFINT, or accept the fixed
@@ -743,9 +890,14 @@ placement later.
   - [ ] **Test points**: each supply rail (done on the power sheet: `+5V`, `+3V3`, `+3.3VA`,
         `EN`, `GND`), SPI bus, DRDY per MagI2C (MCU sheet)
   - [ ] **Raw-count path in the protocol from day one** — calibration needs it
+  - [ ] **Magnetometer sign check on the first board, before any calibration** — the
+        table of expected raw signs is in README, "Magnetometer coil polarity". PNI's
+        documents do not settle the absolute sign
 - [x] **Power path — `power.kicad_sch`, done 2026-11-01.** `5V_FFC` and USB `VBUS` are
       **Schottky OR-ed** (2× PMEG2010AEH, SOD-123F) into `+5V`, **TVS on each input**
-      (2× SMF5V0A), then **TPS7A2033PDBVR** (300 mA, 7 µVrms, high PSRR, 6 V max in; LCSC
+      (2× SMF5V0A; they do not keep a surge inside the LDO's rating — open, see the
+      [risk register](#risk-register)), then **TPS7A2033PDBVR** (300 mA, 7 µVrms, high
+      PSRR, 6.0 V recommended and 6.5 V absolute maximum in; LCSC
       C2862740 — genuine TI only, two clones share its `2AZF` marking) → `+3V3`.
       10 µF in / 10 µF + 1 µF out. **`EN` high = on**, 100 kΩ pull-down (board off when the
       carrier floats the line), **solder jumper `+5V`→`EN` for standalone bench power**.
@@ -769,46 +921,88 @@ placement later.
 
 ## Phase 5 — Layout, in this order
 
-1. [ ] Board outline + mounting/datum features from the enclosure
-2. [ ] **Place the 3 coil clusters first, maximally separated.** Everything works around them
+1. [x] Board outline + mounting/datum features — 110 × 40 mm, dowel holes H1 and H2,
+       screw holes H3 and H4. No enclosure exists: the holes follow the assumed zoning
+2. [x] **Place the 3 coil clusters first, maximally separated.** Everything works around them
 3. [ ] Per cluster: **the three coils of a triad as close together as possible** (PNI:
        minimises gradient error across the triad), MagI2C within 10 cm, the two
        ASIC→coil traces routed as a tight pair, and **decoupling at the ASIC — capacitors
        kept away from the coils**. **Orient each triad with its MagI2C on the chassis (+x)
        side** — keeps every coil ≥10 mm from the aluminium and points all three SPI runs at
        the MCU
-4. [ ] Sen-Z-f: **polarity indicator orientation is critical** (Sen-XY-f is insensitive).
+4. [x] Sen-Z-f: **polarity indicator orientation is critical** (Sen-XY-f is insensitive).
        Follow the NED layout in manual Figure 4-4. Sen-Z-f **may be bottom-mounted** with
-       ZDRVN/ZDRVP swapped — an option for managing its 6.35 mm height
-5. [ ] Accelerometers near the mechanical datum, close together (same temperature, same
+       ZDRVN/ZDRVP swapped — an option for managing its 6.35 mm height.
+       *Done 2026-12-20, top-mounted:* the review found the Y coils L2, L5, L8 connected
+       against Figure 4-4 (left-handed triads); they were turned 180° and YINP now crosses
+       YINN once on B.Cu in each triad. The Sen-Z-f F.Fab chamfer, a mirror image of PNI
+       Figure 3-4, was corrected. The absolute sign stays open until the first board:
+       README, "Magnetometer coil polarity"
+5. [x] Accelerometers near the mechanical datum, close together (same temperature, same
        stress). **Orient each SCA3300 so the sight axis lies along its X or Y axis, never Z.**
        Offset temperature dependency is ±10 mg on X/Y but **±15 mg on Z**, and inclination
        error is dominated by the axis along the sight line — a free 1.5× on the budget's
-       largest term. **Rotate the pair 90° about the sight axis** relative to each other:
-       on steep shots the perpendicular axes dominate and one must be Z, so this gives every
-       geometry one sensor with good axes in the critical direction and turns common-mode
-       bias into a visible disagreement. Use the **SCA3300 internal die sensor** for its own
-       temperature compensation
-6. [ ] MCU, LDO, interface last
+       largest term. **Rotate the pair 90° about board Z** relative to each other
+       (U13 at rotation 0, U14 at rotation 90): the sight axis is then on a different
+       in-plane axis of each part, which turns an error common to one in-plane axis into a
+       visible disagreement. This item used to say "about the sight axis"; that would need
+       a part on edge and is not what the board does, so both Z axes stay parallel and the
+       steep-shot case is not improved (README, "Accelerometer: SCA3300 over ADXL355").
+       Use the **SCA3300 internal die sensor** for its own temperature compensation.
+       *As placed 2026-12-20:* U13 (129.0, 108.75), U14 (151.75, 108.75), 22.75 mm
+       centre to centre with the IMU between, moved so that only ground is on F.Cu under
+       both bodies (Murata Doc 3165). U14 is 4.45 mm from the centre of screw hole H3 and
+       U13 4.95 mm from dowel hole H1; the MCU body is 3.8 mm from U14 and 3.4 mm from
+       U13. Mounting stress and MCU heat at the accelerometers are bring-up watch items
+6. [x] MCU, LDO, interface last
    - **SCH16T gyro:** at the rear, ≥ 35 mm from any coil (Ni-plated lead frame) and
      clear of the accelerometers (heat), with its SPI side facing the side SPI2 leaves the
      MCU. Capacitors on the top layer beside their pins. **No plane under the package**
-     (Murata Doc 11624 §8.2): rule area `U11_no_plane` opens In1–In4 and the B.Cu pour
-     under the body; ground vias and the gyro's own signals may cross it.
-   - **FFC connector:** the 200528-0080 is front flip, so the cable enters on the
-     actuator side, opposite the solder tails. Tails inboard, mouth at the rear edge.
+     (Murata Doc 11624 Rev 3 §8.2, the K01 datasheet; the K20 wording is not public):
+     rule area `U11_no_plane` opens In1–In4 and the B.Cu pour under the body; ground
+     vias and the gyro's own signals may cross it. The area is 0.15 mm narrower than the
+     body on each long side; accepted, since Murata names no dimension (README, hygiene
+     rule 9).
+   - **FFC connector:** tails inboard, body toward the rear edge, so the cable leaves
+     rearward. Front flip or back flip is to be read off the Molex drawing (Phase 4).
 7. [ ] Planes: **no pour keepout this time.** Keep GND under the coils, but route so no
        unrelated return current passes beneath them
-8. [ ] Keep Rev A's tight In2(+3.3V)/In3(GND) 0.1 mm plane pair — it was a good decision
+8. [x] Keep Rev A's tight In2(+3.3V)/In3(GND) 0.1 mm plane pair — it was a good decision
+
+A ticked box means the step was carried out and can be read off the board file (positions,
+rotations, pad nets, zones), not that it was reviewed. Items 3 and 7 are placed and
+routed too, but what they ask for (tight coil pairs, no foreign return current under the
+coils) needs a reader, so they stay open until the layout review.
+
+**Review points left as they are (decisions of 2026-12-20).**
+
+- **No series resistors on SPI1.** The firmware sets the SPI pins to the slowest GPIO
+  speed (rise and fall up to 17 ns at 50 pF, DS13737 Rev 10 Table 96), and no SPI
+  transaction runs while a triad integrates. Nothing is measured; if the edges turn out
+  to matter the bus has no footprint to take a resistor.
+- **The six 100 nF, C1 and C12 stay 8.5–9.2 mm from a coil**, inside the 10 mm rule, with
+  nickel terminations: see [Sourcing](#sourcing--bom-state-2026-12-20).
+- **No test points on the chip selects.** SCK, MOSI, MISO of both buses and the DRDY
+  lines have pads; a chip select can be probed at its pull-up resistor or at the part.
+- **Four decoupling capacitors 3.5–4 mm from their pin** are accepted: README,
+  "Decoupling distances accepted as placed".
 
 **Status 2026-12-20:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
-from the edge, origins on the 0.25 mm grid, DRC free of design-rule errors). **Routing
-done, not reviewed**: the earlier routing was removed when the placement and the MCU pin
-map changed, and every net was routed again the same day (1509 track segments, 246 vias,
-signals on F.Cu and B.Cu only). KiCad DRC with refilled zones: 0 errors, 0 unconnected,
-24 warnings (silkscreen overlaps, and two footprints that differ from their library
-copy). Four parts were nudged to open routing channels (TP26, R33, R35, R36). Items 6 and
-7 above guided the routing but are still to be checked by eye before fabrication.
+from the edge). **Grid rule:** footprint origins on a 0.5 mm grid by default, 0.25 mm
+where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 52 of
+them on the 0.5 mm grid. **Routing done by hand, not independently signed off**: the
+earlier routing was removed when the placement and the MCU pin map changed, and every net
+was routed again the same day; later that day the two accelerometers were moved, their
+neighbourhood re-routed and the four chip-select pull-ups added, then the Y coils were
+turned and R41 added. The board file now holds 150 footprints, 1522 track segments and
+259 vias, signals on F.Cu and B.Cu only. `kicad-cli pcb drc` with refilled zones, every
+severity and the schematic-parity test: 0 errors, 0 unconnected items, 31 design-rule
+warnings (29 silkscreen, 2 footprints that differ from their library copy: J1 and U10)
+and 118 schematic-parity warnings. The parity warnings are all "Missing symbol field
+'LCSC' in footprint": the BOM fields exist on the symbols and have not been pushed to the
+footprints. One "Update PCB from Schematic" with the field update enabled, in KiCad,
+clears them. Items 6 and 7 above guided the routing but are still to be checked by eye
+before fabrication. No board has been built.
 
 ---
 
@@ -822,9 +1016,17 @@ copy). Four parts were nudged to open routing channels (TP26, R33, R35, R36). It
       the fab choose ENIG and its 3–6 µm of ferromagnetic nickel. Select
       **JLC06161H-3313** as the stackup
 - [ ] Verify via `kicad-cli` netlist parsing, **not** the audit tools
-      (see README → Tooling caveats)
+      (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
+      selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
-- [ ] ERC + DRC clean
+- [x] ERC + DRC clean — 2026-12-20: DRC 0 errors, 0 unconnected items, 31 design-rule
+      warnings and 118 schematic-parity warnings (BOM fields not yet pushed to the
+      footprints, see the Phase 5 status); ERC 0 errors, 1 warning (pin to pin)
+- [ ] **Independent layout review and sign-off** — not done. The hand routing has been
+      checked by DRC, not by a second reader
+- [ ] Decide the open sourcing items (capacitors and resistors with nickel terminations
+      near the coils, Pt1000 pad stack) — see
+      [Sourcing](#sourcing--bom-state-2026-12-20)
 
 ---
 
@@ -863,8 +1065,16 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 |---|---|---|
 | **SEN-Z placement tilt** | Non-orthogonality → azimuth error | Footprint from PNI manual; 3 clusters cross-check each other via gradiometer residual; prefer professional assembly; ask assembler for a coplanarity spec; build multiple units to characterise spread |
 | **Footprint error found only after fab** | Respin + long lead time | Physical-part verification in Phase 3; order parts for 3+ builds |
-| **Calibration firmware unproven on hardware** | Long bring-up | USB-C raw streaming, standalone bench power, generous test points; draft solver in parallel |
-| **Board area insufficient for cluster separation** | Weak gradiometer baseline | Size generously in Phase 1 |
+| **Calibration firmware unproven on hardware** | Long bring-up | USB raw streaming (JST SH pigtail), standalone bench power, test points; solver and client written and run against the simulator only |
+| **Board area insufficient for cluster separation** | Weak gradiometer baseline | Retired by the layout: baselines 25.0 mm (A–B) and 33.9 mm (A–C, B–C) on 110 × 40 mm, 3.4× margin on the long ones. The transverse baseline is the short one |
+| **Hand-routed layout not independently reviewed** (2026-12-20) | An error DRC cannot see (return paths under the coils, coil polarity, a wrong footprint) reaches fabrication | Review and sign-off before ordering (Phase 6); physical-part check of the footprints (Phase 3) |
+| **Accelerometer residual of 0.61 mg after temperature calibration is an allocation** | Both the azimuth and the inclination budget rest on it; at 1 mg neither target is met | Multi-temperature calibration; measure on the first boards before claiming any accuracy |
+| **Mounting stress and MCU heat at the accelerometers** | Offset shift with screw torque; temperature difference between U13 and U14 | U14 is 4.45 mm from hole H3, the MCU 3.8 mm from U14 and 3.4 mm from U13. Watch at bring-up; not solved |
+| **Nickel-terminated parts inside the 10 mm coil rule** | Static hard iron: calibrated out, but against the stated rule, and it adds to what calibration has to absorb | Open: eight capacitors at 8.5–9.2 mm, eighteen 121 Ω resistors at 3–7 mm. See [Sourcing](#sourcing--bom-state-2026-12-20) |
+| **A 5 V surge can exceed the LDO's input rating** (open) | TPS7A20 `VIN`: 6.0 V recommended, 6.5 V absolute maximum (SBVS338H). The SMF5V0A breaks down at 6.40–7.1 V (10 mA) and clamps at 9.2 V at 21.7 A, 10/1000 µs (Vishay Doc 86330 Rev 1.1). On paper the TVS does not keep a surge within the absolute maximum | Not solved. The PMEG2010AEH Schottky and the 10 µF between TVS and LDO help and guarantee nothing. No TVS with a 5 V stand-off can do better: it has to break down above the rail. Real options: an LDO with a higher input rating; an over-voltage protection switch ahead of the LDO; series impedance between the TVS and the LDO |
+| **Absolute sign of the magnetometer axes not settled by PNI's documents** | A wrong sign on all three axes: the solver refuses the triads, or the azimuth is 180° out | Handedness is fixed by the layout (Y coils corrected 2026-12-20). Sign check on the first board before any calibration (README, "Magnetometer coil polarity"); if all three axes are inverted the fix is a sign in firmware |
+| **SPI contention in the ROM bootloader** | U13 selected while the MCU drives MISO, if the bootloader's SPI2 slave drives it | R41 pulls `CS_ACC1` up. `CS_ACC2` and `CS_GYRO` rely on internal pull-ups; the gyro is out of reset until the firmware runs. Probable, not proven; watch the supply current in DFU mode at bring-up |
+| **Pt1000 pad stack and land pattern unconfirmed** | A magnetic part 1.4 mm from each Sen-Z coil, or a poor solder joint | Ask IST; check the footprint against the part; fallback part named in Sourcing |
 | **Murata / PNI lead times** | Schedule | Order early, order spares |
 | **Scope creep into a full instrument** | Project never finishes | **Module is the deliverable.** Carrier and laser stay out of scope |
 

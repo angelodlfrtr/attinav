@@ -32,7 +32,9 @@ the Makefiles already do this.
   error budget, `ROADMAP.md` the decisions and the assumed instrument zoning; both are the
   source of truth for *why* the hardware is the way it is. The PCB is placed and
   routed (re-routed by hand on 2026-12-20 after the placement and MCU pin map changed): DRC
-  reports no error and no open net, but the layout has not been reviewed yet.
+  reports no error and no open net, but the layout has not been reviewed yet. A second
+  gyro (Murata SCH16T-K20, U11) is populated on SPI2 but held in reset by the firmware,
+  which has no driver for it.
 - `software/firmware/` — Cargo workspace of four crates:
   - `attinav-core`: `no_std`, host-tested. Maths, survey geometry, calibration model and
     solver, quality flags, protocol codec, flash record framing. Nothing hardware-specific.
@@ -87,10 +89,12 @@ sensor is a right-handed triad (determinants stay positive); frame conventions l
 KiCad work goes through the Konnect MCP tools or `kicad-cli`; never edit `.kicad_*` files by
 hand. Konnect's audit tools are unreliable on this project (documented in
 `hardware/kicad/README.md`, "Tooling caveats"); verify with a `kicad-cli` netlist export and
-your own geometry parsing. Keep footprint origins on a 0.5 mm grid.
+your own geometry parsing. Keep footprint origins on a 0.5 mm grid by default, and on a
+0.25 mm grid where the space is tight.
 
 ## What is not done
 
 No hardware has run the firmware. The client has only been exercised against the simulator.
 Treat timing, SPI behaviour and the solver's run time on the Cortex-M33 as unverified; the
-bring-up order is in `software/firmware/README.md`.
+bring-up order is in `software/firmware/README.md`; the magnetometer sign check to run on
+the first board is in `hardware/kicad/README.md`, "Magnetometer coil polarity".
