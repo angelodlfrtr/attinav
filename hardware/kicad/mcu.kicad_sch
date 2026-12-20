@@ -3951,40 +3951,12 @@
 		(uuid "db31041c-35ea-4551-ad2b-84a0d6a3b5d8")
 	)
 	(no_connect
-		(at 199.39 123.19)
-		(uuid "4018e5c4-24ff-49bf-b100-06fb97f7e2fe")
-	)
-	(no_connect
-		(at 199.39 100.33)
-		(uuid "4af23285-41b8-4b6d-9d69-f68615fdb054")
-	)
-	(no_connect
 		(at 163.83 105.41)
 		(uuid "7bf2654e-ee13-4754-bbe3-3b4df76363c7")
 	)
 	(no_connect
-		(at 163.83 85.09)
-		(uuid "85f0d359-7ac9-45c5-9af1-2587d2ea0653")
-	)
-	(no_connect
 		(at 199.39 74.93)
 		(uuid "8fd6c25a-dc0d-478a-b95b-eea98018757e")
-	)
-	(no_connect
-		(at 199.39 95.25)
-		(uuid "9977452f-5127-465a-8e66-47a4b8f8929e")
-	)
-	(no_connect
-		(at 199.39 120.65)
-		(uuid "a6aaffc8-3326-4425-bba8-83d414820b8e")
-	)
-	(no_connect
-		(at 163.83 82.55)
-		(uuid "bbbdcd05-ff1c-434b-af40-322706ce045e")
-	)
-	(no_connect
-		(at 199.39 97.79)
-		(uuid "bcd5823f-5f43-411d-977a-1b8a5c731dc1")
 	)
 	(no_connect
 		(at 199.39 77.47)
@@ -3999,12 +3971,40 @@
 		(uuid "a87db3da-ac2f-4f10-8514-a243d3b2c2cc")
 	)
 	(no_connect
-		(at 163.83 59.69)
-		(uuid "da6be912-eabb-4447-a9f4-e32d95bdf434")
+		(at 163.83 97.79)
+		(uuid "b98478c4-8c6c-4de3-87fd-deb26b7d6041")
 	)
 	(no_connect
-		(at 163.83 80.01)
-		(uuid "887c2ba1-70ec-4dd8-877c-545323a328b0")
+		(at 163.83 100.33)
+		(uuid "e8433cb5-ea0a-4101-aeac-36baf36ed15b")
+	)
+	(no_connect
+		(at 163.83 110.49)
+		(uuid "859571a7-f545-41bb-82b2-c3c846577df9")
+	)
+	(no_connect
+		(at 199.39 72.39)
+		(uuid "665d6321-d69a-4a03-965d-6e951be4e4d6")
+	)
+	(no_connect
+		(at 199.39 105.41)
+		(uuid "1bcac169-3660-4392-8b24-4cefd10b5950")
+	)
+	(no_connect
+		(at 199.39 107.95)
+		(uuid "d14e2aea-8046-49fa-b271-33e779ab8e1d")
+	)
+	(no_connect
+		(at 199.39 110.49)
+		(uuid "3de98490-00a2-4f54-872d-7d6452fb8ff7")
+	)
+	(no_connect
+		(at 199.39 113.03)
+		(uuid "e3bb3917-8f0f-4d8b-bf04-ee9b5a10e1f4")
+	)
+	(no_connect
+		(at 199.39 118.11)
+		(uuid "5427fcc3-ee77-4318-a405-cea3fbf125ca")
 	)
 	(wire
 		(pts
@@ -4030,17 +4030,6 @@
 	)
 	(wire
 		(pts
-			(xy 199.39 105.41)
-			(xy 201.93 105.41)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "084597a0-1add-4699-b0d6-855982fca657")
-	)
-	(wire
-		(pts
 			(xy 199.39 87.63)
 			(xy 201.93 87.63)
 		)
@@ -4049,17 +4038,6 @@
 			(type default)
 		)
 		(uuid "0c2f7727-14f9-4b72-a917-8bbf7bbd9a13")
-	)
-	(wire
-		(pts
-			(xy 199.39 110.49)
-			(xy 201.93 110.49)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0d8872a8-be72-4a99-a274-52f7102c9d6b")
 	)
 	(wire
 		(pts
@@ -4203,17 +4181,6 @@
 			(type default)
 		)
 		(uuid "1e4660b5-00a9-4c17-a910-c5c0263e932e")
-	)
-	(wire
-		(pts
-			(xy 199.39 113.03)
-			(xy 201.93 113.03)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2249606f-a2d0-459d-a97c-ebe24d1efe7c")
 	)
 	(wire
 		(pts
@@ -4470,17 +4437,6 @@
 	)
 	(wire
 		(pts
-			(xy 163.83 97.79)
-			(xy 161.29 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6b597150-e922-4a2a-a341-eb52a32c1f15")
-	)
-	(wire
-		(pts
 			(xy 57.15 21.59)
 			(xy 57.15 24.13)
 		)
@@ -4643,17 +4599,6 @@
 			(type default)
 		)
 		(uuid "8bbab9d8-ba3c-4930-89f7-4c4826be0086")
-	)
-	(wire
-		(pts
-			(xy 199.39 107.95)
-			(xy 201.93 107.95)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8df75e71-f287-48a4-b9f8-6799ce74dc2f")
 	)
 	(wire
 		(pts
@@ -4998,17 +4943,6 @@
 	)
 	(wire
 		(pts
-			(xy 199.39 72.39)
-			(xy 201.93 72.39)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d0536e80-e70d-4fd4-b1d9-37377570b4cd")
-	)
-	(wire
-		(pts
 			(xy 114.3 21.59)
 			(xy 114.3 24.13)
 		)
@@ -5072,17 +5006,6 @@
 			(type default)
 		)
 		(uuid "d7ba1527-8806-4545-b9ab-6438f0d12abc")
-	)
-	(wire
-		(pts
-			(xy 163.83 100.33)
-			(xy 161.29 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d853ce82-08b1-4e5a-90d2-f0d0aa61ee6d")
 	)
 	(wire
 		(pts
@@ -5236,17 +5159,66 @@
 	)
 	(wire
 		(pts
-			(xy 199.39 118.11)
-			(xy 201.93 118.11)
+			(xy 163.83 59.69)
+			(xy 161.29 59.69)
 		)
-		(uuid "2eff1fa8-a50e-45c3-832d-816cdf17353a")
+		(uuid "296bf711-5b01-4ba5-af65-2fdd91d3ffa2")
 	)
 	(wire
 		(pts
-			(xy 163.83 110.49)
-			(xy 161.29 110.49)
+			(xy 163.83 80.01)
+			(xy 161.29 80.01)
 		)
-		(uuid "cfed21cc-bcf3-4b22-a228-1e504b86782f")
+		(uuid "86cdb5bb-8ef0-4193-855b-2eace2f83c71")
+	)
+	(wire
+		(pts
+			(xy 163.83 82.55)
+			(xy 161.29 82.55)
+		)
+		(uuid "576228b8-d602-4b5c-ba54-31a6f2b0f037")
+	)
+	(wire
+		(pts
+			(xy 163.83 85.09)
+			(xy 161.29 85.09)
+		)
+		(uuid "b4456adf-64dd-44c9-aba8-a27f48d802ad")
+	)
+	(wire
+		(pts
+			(xy 199.39 95.25)
+			(xy 201.93 95.25)
+		)
+		(uuid "0625c9d8-0f98-481a-a0bf-7bfae6c3e0fa")
+	)
+	(wire
+		(pts
+			(xy 199.39 97.79)
+			(xy 201.93 97.79)
+		)
+		(uuid "8d6cb476-28b4-480c-9054-78ad1522df1d")
+	)
+	(wire
+		(pts
+			(xy 199.39 100.33)
+			(xy 201.93 100.33)
+		)
+		(uuid "a9e721c9-dbd4-44f1-8148-93feb9c0ef49")
+	)
+	(wire
+		(pts
+			(xy 199.39 120.65)
+			(xy 201.93 120.65)
+		)
+		(uuid "84fa6886-9d3d-427c-aa68-6625445a3f9b")
+	)
+	(wire
+		(pts
+			(xy 199.39 123.19)
+			(xy 201.93 123.19)
+		)
+		(uuid "49dc81d9-fa9e-4ec0-a3fb-41960e9dbe4a")
 	)
 	(text "SPI1 = 3x RM3100 (CS_MAGn, DRDY_MAGn on EXTI 9/8/10),\nSPI2 = 2x SCA3300 + ICM-42688-P, LPUART1 = carrier."
 		(at 19.304 184.404 0)
@@ -5518,50 +5490,6 @@
 		)
 		(uuid "fa50864c-8d74-4250-96ff-12030945f027")
 	)
-	(hierarchical_label "TEMP_MAG3"
-		(shape input)
-		(at 161.29 77.47 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "06b81971-f29d-4b9f-a406-fcee94e22964")
-	)
-	(hierarchical_label "TEMP_MAG1"
-		(shape input)
-		(at 161.29 72.39 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "0c74ba5a-7e1e-47ac-8670-b9d02e723c8c")
-	)
-	(hierarchical_label "DRDY_MAG3"
-		(shape input)
-		(at 161.29 97.79 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "182c5e21-320d-4553-a7d7-69d23971b593")
-	)
-	(hierarchical_label "AVDD_EN2"
-		(shape output)
-		(at 161.29 102.87 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "1faae91e-3edc-4246-b181-d88239da89df")
-	)
 	(hierarchical_label "QUIET"
 		(shape output)
 		(at 201.93 90.17 0)
@@ -5606,17 +5534,6 @@
 		)
 		(uuid "3af7c4eb-fbe2-405f-9500-bdc82e020fce")
 	)
-	(hierarchical_label "CS_ACC1"
-		(shape output)
-		(at 201.93 105.41 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "4f8dbb6b-fa7f-4769-96d2-e467b86d0c8b")
-	)
 	(hierarchical_label "VBUS"
 		(shape passive)
 		(at 241.3 83.82 180)
@@ -5627,17 +5544,6 @@
 			(justify right)
 		)
 		(uuid "69ccc5cb-cca1-41f4-b4f2-9166b7871943")
-	)
-	(hierarchical_label "DRDY_MAG2"
-		(shape input)
-		(at 201.93 72.39 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "72abb333-2efb-4a9d-8c0e-1784def65a44")
 	)
 	(hierarchical_label "ACC_MOSI"
 		(shape output)
@@ -5683,28 +5589,6 @@
 		)
 		(uuid "889e16ae-88e5-4830-a46c-5cd3ac92f959")
 	)
-	(hierarchical_label "CS_ACC2"
-		(shape output)
-		(at 201.93 107.95 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "8aa29695-90d8-4378-8122-0189920c5c83")
-	)
-	(hierarchical_label "CS_IMU"
-		(shape output)
-		(at 201.93 110.49 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "8b2a93d0-0f2f-43af-b0fb-a7a21f3ecf94")
-	)
 	(hierarchical_label "ACC_MISO"
 		(shape input)
 		(at 201.93 128.27 0)
@@ -5716,50 +5600,6 @@
 		)
 		(uuid "918470b0-92d4-4e80-a76b-33d47d4137ad")
 	)
-	(hierarchical_label "DRDY_MAG1"
-		(shape input)
-		(at 161.29 95.25 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "95ee7632-0a67-4c48-bbca-372ee72d21c3")
-	)
-	(hierarchical_label "TEMP_MAG2"
-		(shape input)
-		(at 161.29 74.93 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "ae955a93-3697-48c8-ada9-71e148f51443")
-	)
-	(hierarchical_label "CS_MAG3"
-		(shape output)
-		(at 161.29 92.71 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "b5a73d17-2ee0-4555-a935-09205a5108b5")
-	)
-	(hierarchical_label "CS_MAG2"
-		(shape output)
-		(at 161.29 90.17 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "b787ab51-8beb-4820-afdb-4f80102394f1")
-	)
 	(hierarchical_label "SPI_MISO"
 		(shape input)
 		(at 201.93 67.31 0)
@@ -5770,39 +5610,6 @@
 			(justify left)
 		)
 		(uuid "c6f3ca84-1e0c-49f7-88a5-2615fb73499a")
-	)
-	(hierarchical_label "AVDD_EN1"
-		(shape output)
-		(at 161.29 100.33 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "c78dfcdb-ba5e-45c9-9025-3c810cf7d8f9")
-	)
-	(hierarchical_label "IMU_INT"
-		(shape input)
-		(at 201.93 113.03 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "c89896f9-9d0a-4188-8429-2a254d3a8437")
-	)
-	(hierarchical_label "AVDD_EN3"
-		(shape output)
-		(at 161.29 67.31 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "d67a2dbf-43fc-42d4-a17c-470d34044d4b")
 	)
 	(hierarchical_label "VBUS"
 		(shape passive)
@@ -5826,27 +5633,192 @@
 		)
 		(uuid "7c722f30-2a23-4911-a90d-e350dd502aad")
 	)
-	(hierarchical_label "CS_GYRO"
+	(hierarchical_label "AVDD_EN2"
 		(shape output)
-		(at 201.93 118.11 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f2e865f8-a1fb-4c09-b6fd-3bed186fdb3f")
-	)
-	(hierarchical_label "GYRO_DRY"
-		(shape input)
-		(at 161.29 110.49 180)
+		(at 161.29 59.69 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right)
 		)
-		(uuid "b01b593a-2601-455c-84fc-9db74122bac1")
+		(uuid "0db2f661-c9c1-4093-888b-a411b5d40c25")
+	)
+	(hierarchical_label "GYRO_DRY"
+		(shape input)
+		(at 161.29 67.31 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a02a00a3-bd5f-45b3-8022-f583748a4406")
+	)
+	(hierarchical_label "TEMP_MAG2"
+		(shape input)
+		(at 161.29 72.39 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "d5210390-e6eb-4a77-843a-48bde3ddc6ed")
+	)
+	(hierarchical_label "DRDY_MAG2"
+		(shape input)
+		(at 161.29 74.93 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8c444277-741e-49db-a4d6-aebbc59b5f16")
+	)
+	(hierarchical_label "CS_MAG2"
+		(shape output)
+		(at 161.29 77.47 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "cb7b0a07-a04b-494f-8505-da86571be0e1")
+	)
+	(hierarchical_label "CS_ACC2"
+		(shape output)
+		(at 161.29 80.01 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "133f5e75-5ecb-4074-a431-414e4ae743a1")
+	)
+	(hierarchical_label "AVDD_EN3"
+		(shape output)
+		(at 161.29 82.55 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "52e01de0-fc2e-4e6b-bfaa-5db67eb15df5")
+	)
+	(hierarchical_label "TEMP_MAG3"
+		(shape input)
+		(at 161.29 85.09 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c4d5034d-0bde-4ca0-9383-08003a1d702f")
+	)
+	(hierarchical_label "DRDY_MAG1"
+		(shape input)
+		(at 161.29 90.17 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "509f7071-813b-44e0-9f36-4f3b3303ee3d")
+	)
+	(hierarchical_label "AVDD_EN1"
+		(shape output)
+		(at 161.29 92.71 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8ba0254f-d6c1-45f9-aa05-0580af026fdf")
+	)
+	(hierarchical_label "IMU_INT"
+		(shape input)
+		(at 161.29 95.25 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2a7c784d-99a5-4803-b0f3-b7ed047b88cf")
+	)
+	(hierarchical_label "CS_GYRO"
+		(shape output)
+		(at 161.29 102.87 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4b0861b8-14ee-488b-b011-a0357c77d853")
+	)
+	(hierarchical_label "DRDY_MAG3"
+		(shape input)
+		(at 201.93 95.25 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "1af0bb8c-c614-4e84-802e-d33d6ed16c90")
+	)
+	(hierarchical_label "TEMP_MAG1"
+		(shape input)
+		(at 201.93 97.79 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bc0b02c0-77ac-444e-ad45-6c465f2f8281")
+	)
+	(hierarchical_label "CS_MAG3"
+		(shape output)
+		(at 201.93 100.33 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bd44be2d-e5a4-4962-8a03-06a5ef625ce4")
+	)
+	(hierarchical_label "CS_IMU"
+		(shape output)
+		(at 201.93 120.65 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "35ca8c77-fa74-4159-9e1a-3a92565577dd")
+	)
+	(hierarchical_label "CS_ACC1"
+		(shape output)
+		(at 201.93 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "5e4e42dd-7409-49de-8d54-973234122058")
 	)
 	(symbol
 		(lib_id "power:GND")
