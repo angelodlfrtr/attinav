@@ -20,7 +20,7 @@ the module depends on, not a design. See also
 | Magnetometer | 3× PNI RM3100 sensor suite | Gradiometry + voting |
 | Accelerometer | 2× Murata SCA3300-D01, Mode 4 | `\|a\|=1g` is a free third vote |
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q = LDO only; LCSC C5270980), U585RIT6 pin-identical drop-in; **no SMPS, no inductor** | **On-device calibration is a requirement, not a fallback.** The SMPS is a switching regulator — forbidden by the no-buck rule, and moot since the core sleeps during integration. Non-Q preferred; a Q variant is acceptable wired LDO-only per AN5373, since non-Q LQFP-64 (RIT6) is out of stock at LCSC |
-| Gyro | 1× TDK ICM-42688-P | Motion gating only, not azimuth |
+| Gyro | 1× TDK ICM-42688-P + 1× Murata SCH16T-K20 | ICM: motion gating only, not azimuth. SCH16T (added 2026-12): dynamic attitude reference for ROV use — see 1.6 |
 | Dropped | SCHA63T, DRV425, ADXL355, LM94021, crystal, **2× TMP117**, **PMOS `/EN` gate (Q1)** | Reasons in README. TMP117: the SCA3300 die sensor is the correct compensation source. PMOS: the LDO's EN pin does the job |
 | 3D scan / LiDAR integration | **Parked** | Carrier-level feature, needs no module changes |
 | Smartphone | **Bench tool + reference source only** | Magnetic screening and IGRF/solar lookup. **No app to be written** — on-device solving makes it redundant, and the cave ecosystem is Android |
@@ -43,7 +43,7 @@ the module depends on, not a design. See also
 | 1.3 | Carrier interface | **UART over 8-pin 1.0 mm latching FFC**, interleaved-ground pinout; USB-C direct to the MCU, separate. Compliant link is **required** by the bonded datum |
 | 1.4 | Supply from carrier | **5 V**, local low-noise LDO to 3.3 V |
 | 1.5 | Accelerometer count | **2** |
-| 1.6 | Gyro | **Keep** — 1× ICM-42688-P |
+| 1.6 | Gyro | **Keep** — 1× ICM-42688-P; **added 2026-12:** 1× SCH16T-K20 for dynamic attitude |
 
 ### 1.1 / 1.2 — Floorplan
 
@@ -63,6 +63,15 @@ One rigid PCB, 110 × 40 mm, spanning the non-conductive nose into the machined 
       A–B ~28 mm, A–C / B–C ~36 mm     datum dowels L ≈ 44 mm
                                                           carrier end →
 ```
+
+**As laid out (2026-12-20).** The sketch above is the concept; its x axis is board **Y**
+in KiCad (nose tip y = 40, nose/chassis boundary y = 95, carrier end y = 150, board x
+120–160). Along that axis the chassis half now reads: triad C electronics → accelerometer
+row with the IMU between (y ≈ 104–113) → MCU (140.0, 120.5) → SCH16T gyro (143.0, 134.0)
+→ FFC connector (140.0, 143.25) with its mouth at the rear edge. USB is the JST SH
+header on the west edge at y = 136, not a USB-C receptacle. An independent placement
+review on 2026-12-20 kept this zone order (gyro ≥ 35 mm from coil C and clear of the
+accelerometers, FFC at the rear) and reworked the blocks inside it.
 
 **Keep it one board.** The coils' orientation relative to the datum is then fixed by the
 FR4 itself, with no mechanical interface to drift.
@@ -252,6 +261,12 @@ detects motion **when the magnetic field itself is disturbed or changing**, at h
 bandwidth, and independently of both other sensors — precisely the situation where the
 magnetometer-based check is least trustworthy. €8 and 2.5 × 3 mm for an independent
 motion-validity flag on every shot.
+
+**Second gyro, 2026-12: Murata SCH16T-K20.** A new requirement, not a change of mind on
+the above: the module is also to be a dynamic attitude reference (ROV use), which the
+ICM-42688-P cannot carry — about ten times the noise, and a bias that drifts within
+seconds once the magnetometers are disturbed. The ICM stays for motion gating at under
+1 mA. The SCH16T contributes nothing to static azimuth or inclination.
 
 ### Stackup — keep Rev A's
 
@@ -630,13 +645,27 @@ placement later.
         VDD/VDDIO on `+3V3` with 100 nF + 2.2 µF / 10 nF (TDK DS Table 11), RESV and FSYNC
         to GND. **Layout rule recorded on the sheet:** ACC2 rotated 90° about Z from ACC1,
         sight axis on X/Y.
+  - [x] **SCH16T-K20 gyro (U11) on the accel sheet, 2026-12.** On SPI2 with the
+        accelerometers and the IMU (the MCU has no free SPI bus): `CS_GYRO`, `GYRO_RST`
+        (EXTRESN), `GYRO_DRY` (DRY_SYNC). Fed from `+3V3`: 41 mA through the 4.7 Ω RC split
+        of `+3.3VA` would drop 0.2 V. No load switch — an unpowered part would clamp the
+        shared bus — so it idles in low-power mode (10 mA max). Capacitors per Murata
+        Doc 11624 Table 81: 1 µF on VREGD and on V3P3 pin 17, 10 µF on VREGA, 100 nF on
+        V3P3 pin 8 and on VDDIO; TA8/TA9 to GND, pin 2 floating. The K20 is pin-identical
+        to the K01 (Doc 12898 Rev 2 against Doc 11624 Rev 6). Symbol `attinav:SCH16T-K20`,
+        footprint `attinav:Murata_SCH16T_SOIC-24` (Doc 11624 land pattern). Neither
+        `CS_GYRO` nor `GYRO_RST` has a pull resistor: the firmware must hold CS high and
+        drive reset from boot, and must not pull or drive `GYRO_DRY` while unused.
   - [ ] **Open from the accel sheet:** the `attinav:SCA3300-D01` symbol types MISO (pin 6)
         as *Output*, so two parts on SPI2 raise ERC "Output connected to Output". The pin is
         high-Z when CSB is high — change its type to **Tri-state** in the symbol editor,
         then Update Symbols from Library. Also expected and benign: ICM FSYNC
         (bidirectional) tied to GND warns against the GND `PWR_FLAG`.
-  - [x] **`interface.kicad_sch`** — 8-pin 1.0 mm FFC, Molex 200528-0080 (Easy-On BackFlip,
-        flip-lock, bottom contact), pinout `GND 5V GND TX RX EN QUIET GND`, hold-downs to
+  - [x] **`interface.kicad_sch`** — 8-pin 1.0 mm FFC, Molex 200528-0080 (Easy-On, **front
+        flip**, bottom contact — corrected 2026-12-20: this line said BackFlip, and the
+        connector was placed with its mouth toward the board; the cable enters on the
+        actuator side, opposite the solder tails, so J4 sits tails-inboard with the mouth
+        at the rear edge), pinout `GND 5V GND TX RX EN QUIET GND`, hold-downs to
         GND. 100 Ω series on TX, RX, EN and QUIET; test pads on the connector side of every
         signal and 5 V. TX/RX are named from this module's side.
   - [x] **`mag.kicad_sch` — RM3100 triad**, instanced as `MAG1..3` on the root. Per instance:
@@ -666,20 +695,26 @@ placement later.
       VSSSMPS, 31 VSS → VDD11, 32 VDD → VSS, 33 PB12 → VDD, 62 PB9 → VDD11. A dual-fit
       layout is possible (ground 28/29, VDD on 33, 2.2 µF on 62, solder-jumper options on
       30/31/32, PB2/PB9/PB10/PB12 sacrificed) but not worth it while the Q LQFP-64 is the
-      scarcer part — keep as a future option only.
-- [x] **Pin budget and assignment — `mcu.kicad_sch`, 2026-11-01.** 29 signal pins used of
-      ~50 GPIO; 17 spare pins left no-connect. PB2/PB9/PB10/PB12 and PC4/PC5 deliberately
-      unused so the Q-package dual-fit option above stays open.
+      scarcer part — keep as a future option only. **Dropped 2026-12-20:** the Q variant
+      will not be used, and the pins it would have needed are assigned below.
+- [x] **Pin budget and assignment — `mcu.kicad_sch`, 2026-11-01, remapped 2026-12-20.**
+      32 signal pins used of ~50 GPIO; 14 spare pins left no-connect. The remap puts each
+      signal on the side of the MCU its peripheral sits on (magnetometer and accelerometer
+      lines north and east, gyro lines south), after a placement review measured the old
+      map at 305 ratsnest crossings against 154 for this one. It uses PB2, PB10, PB12,
+      PC4 and PC5, which the dropped Q-package option had reserved. Alternate functions
+      were checked against the STM32U575RG pin data.
 
       | Function | Pins | Net |
       |---|---|---|
       | SPI1 → 3× RM3100 | PA5 SCK, PA7 MOSI, PA6 MISO | `SPI_SCLK/MOSI/MISO` |
-      | Mag chip selects | PC6, PC7, PC8 | `CS_MAG1..3` |
-      | Mag data-ready (EXTI 9, 8, 10 — distinct lines) | PC9, PA8, PC10 | `DRDY_MAG1..3` |
-      | Mag AVDD switches | PC11, PC12, PD2 | `AVDD_EN1..3` |
-      | Pt1000 dividers (ADC1_IN1..3) | PC0, PC1, PC2 | `TEMP_MAG1..3` |
-      | SPI2 → 2× SCA3300 + ICM-42688-P | PB13 SCK, PB15 MOSI, PB14 MISO | `ACC_SCLK/MOSI/MISO` |
-      | Accel / IMU chip selects, IMU interrupt (EXTI 7) | PB4, PB5, PB6; PB7 | `CS_ACC1`, `CS_ACC2`, `CS_IMU`; `IMU_INT` |
+      | Mag chip selects | PC6, PC2, PB2 | `CS_MAG1..3` |
+      | Mag data-ready (EXTI 7, 1, 0 — distinct lines) | PC7, PC1, PB0 | `DRDY_MAG1..3` |
+      | Mag AVDD switches | PC8, PH1, PC4 | `AVDD_EN1..3` |
+      | Pt1000 dividers (ADC1_IN16, IN1, IN14) | PB1, PC0, PC5 | `TEMP_MAG1..3` |
+      | SPI2 → 2× SCA3300 + ICM-42688-P + SCH16T-K20 | PB13 SCK, PB15 MOSI, PB14 MISO | `ACC_SCLK/MOSI/MISO` |
+      | Accel / IMU chip selects, IMU interrupt (EXTI 9) | PB12, PC3, PB10; PC9 | `CS_ACC1`, `CS_ACC2`, `CS_IMU`; `IMU_INT` |
+      | Gyro chip select, reset, data-ready (EXTI 2) | PC12, PB8, PD2 | `CS_GYRO`, `GYRO_RST`, `GYRO_DRY` |
       | Carrier UART (LPUART1, wake-capable) | PA2 TX, PA3 RX | `UART_TX`, `UART_RX` |
       | `QUIET` (open-drain out) | PA15 | `QUIET` |
       | USB FS device | PA11 DM, PA12 DP | via USBLC6-2SC6 to the JST SH header |
@@ -755,9 +790,21 @@ placement later.
        bias into a visible disagreement. Use the **SCA3300 internal die sensor** for its own
        temperature compensation
 6. [ ] MCU, LDO, interface last
+   - **SCH16T gyro:** at the rear, ≥ 35 mm from any coil (Ni-plated lead frame) and
+     clear of the accelerometers (heat), with its SPI side facing the side SPI2 leaves the
+     MCU. Capacitors on the top layer beside their pins. **No plane under the package**
+     (Murata Doc 11624 §8.2): rule area `U11_no_plane` opens In1–In4 and the B.Cu pour
+     under the body; ground vias and the gyro's own signals may cross it.
+   - **FFC connector:** the 200528-0080 is front flip, so the cable enters on the
+     actuator side, opposite the solder tails. Tails inboard, mouth at the rear edge.
 7. [ ] Planes: **no pour keepout this time.** Keep GND under the coils, but route so no
        unrelated return current passes beneath them
 8. [ ] Keep Rev A's tight In2(+3.3V)/In3(GND) 0.1 mm plane pair — it was a good decision
+
+**Status 2026-12-20:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
+from the edge, origins on the 0.25 mm grid, DRC free of design-rule errors). **Routing
+not started**: the earlier routing was removed when the placement and the MCU pin map
+changed, so every net is open.
 
 ---
 

@@ -259,6 +259,18 @@ What a gyro *does* buy:
   ARW, carrying azimuth for 1 minute costs ~0.036° — genuinely useful, and a cheap
   part does it. **Do not pay €200 for SCHA63T to do this.**
 
+### Why there is a second gyro (SCH16T-K20)
+
+Added 2026-12 for a requirement the static instrument does not have: the module is also to
+serve as a **dynamic attitude reference** (ROV use), carrying attitude through motion and
+through stretches where the magnetometers are disturbed. The ICM-42688-P cannot do that:
+its noise is about ten times higher, and its bias drifts within seconds once the
+magnetometers stop correcting it. The **Murata SCH16T-K20** takes that role.
+
+Nothing above changes. The SCH16T does not gyrocompass either, and it adds nothing to the
+static azimuth or inclination budget. The ICM-42688-P stays for motion gating during
+static shots, at under 1 mA.
+
 ### Why 3× sensors — and why not for precision
 
 Averaging N sensors cuts *uncorrelated random* error by √N. Three gives 1.73×.
@@ -367,7 +379,8 @@ The RM3100 is a **discrete chipset, not a single package**:
 |---|---|---|---|
 | Magnetometer | **PNI RM3100 sensor suite** | **3 sets** | No better option exists. 3 sets = spatial gradiometer + voting |
 | Accelerometer | **Murata SCA3300-D01**, Mode 4 | **2** | 0.15 mg RMS, damped element, self-diagnostics. `\|a\|=1g` is a built-in third vote |
-| Gyro (optional) | **TDK ICM-42688-P** | 1 | Short attitude transfer + motion gating only |
+| Motion-gating IMU | **TDK ICM-42688-P** | 1 | Motion/stillness flag during static shots, under 1 mA |
+| Gyro, dynamic attitude | **Murata SCH16T-K20** | 1 | Attitude reference in motion and through magnetic disturbance (ROV use); not used for static azimuth. Shares SPI2 with the accelerometers and the IMU. Fed from `+3V3`, not `+3.3VA`: 41 mA through the 4.7 Ω RC split would drop 0.2 V. No load switch — an unpowered part would clamp the shared bus — so it idles in low-power mode (10 mA max). **Ni-plated lead frame: kept ≥ 35 mm from any coil.** No copper plane under the package (see hygiene rule 9) |
 | Temp at mag coils | **Pt1000 RTD, non-magnetic package** | 3 | The platinum *element* is non-magnetic; **SMD thin-film RTDs often have Ni-barrier terminations** — specify verified non-magnetic terminations or a leaded element. Compensates **gain** tempco only: the MagI2C has no temperature sensor, and PNI states offset is drift-free |
 | Temp at accel | **SCA3300 internal die sensor** (TMP117 ×0–1 as board reference only) | — | 18.9 LSB/°C → **0.053 °C resolution**, read in the same SPI frame. Its ±10 °C *absolute* offset is irrelevant — compensation uses a per-unit curve against the reported value. Die temperature is the **correct** variable; an external sensor lags and misses package gradients |
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q: LDO only, VCAP; LCSC C5270980). **STM32U585RIT6 is pin-identical** (adds crypto accelerators and 1 MB flash) and stays the drop-in upgrade | 1 | see below — the section is written for the U585; everything applies to the U575 except the crypto peripherals |
@@ -377,6 +390,8 @@ The RM3100 is a **discrete chipset, not a single package**:
 
 **Dropped:** SCHA63T (€200 for gyro performance that contributes nothing to static
 precision, and its accelerometer is superseded by the SCA3300). DRV425 (see above).
+The SCH16T-K20 does not reverse that reasoning: it is on the board for the dynamic
+attitude role, not for static precision.
 
 ### Accelerometer: SCA3300 over ADXL355
 
@@ -507,6 +522,15 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    module keeps relative time only, so no RTC crystal either.
 8. **Quiesce the board during the read** — LEDs off, no SPI traffic at the sampling
    instant. A constant current is calibratable; a blinking one is not.
+9. **The SCH16T gyro sits at the rear, with no plane under it.** Its lead frame is
+   Ni-plated, so it stays ≥ 35 mm from any coil (44 mm as placed) and away from the
+   accelerometers, which it would otherwise warm. Murata advises against a ground plane
+   under the package (*"possible electromagnetic interference effect"*, SCH16T datasheet
+   Doc 11624 §8.2, written for the whole series; the K20 full datasheet is not public).
+   The datasheet names no layer or distance, so all five planes (In1–In4 and the B.Cu
+   pour, the `+3V3` plane included) are opened under the body by the rule area
+   `U11_no_plane`, 9.5 × 12 mm. Ground vias and the part's own signals may cross it.
+   This rule is about the gyro, not the magnetometers: rule 1 still holds under the coils.
 
 ### Calibratable vs. not
 
