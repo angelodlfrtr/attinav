@@ -6,11 +6,12 @@
 //! | function                         | pins                                   |
 //! |----------------------------------|----------------------------------------|
 //! | SPI1 → 3× RM3100                 | PA5 SCK, PA7 MOSI, PA6 MISO            |
-//! | CS_MAG1..3 / DRDY_MAG1..3        | PC6 PC7 PC8 / PC9 PA8 PC10 (EXTI 9 8 10)|
-//! | AVDD_EN1..3 (TPS22917, high = on)| PC11 PC12 PD2                          |
-//! | TEMP_MAG1..3 (Pt1000 dividers)   | PC0 PC1 PC2 = ADC1_IN1..3              |
-//! | SPI2 → 2× SCA3300 + ICM-42688-P  | PB13 SCK, PB15 MOSI, PB14 MISO         |
-//! | CS_ACC1 CS_ACC2 CS_IMU / IMU_INT | PB4 PB5 PB6 / PB7 (EXTI 7)             |
+//! | CS_MAG1..3 / DRDY_MAG1..3        | PC6 PC2 PB2 / PC7 PC1 PB0 (EXTI 7 1 0) |
+//! | AVDD_EN1..3 (TPS22917, high = on)| PC8 PH1 PC4                            |
+//! | TEMP_MAG1..3 (Pt1000 dividers)   | PB1 PC0 PC5 = ADC1_IN16, IN1, IN14     |
+//! | SPI2 → 2× SCA3300 + IMU + gyro   | PB13 SCK, PB15 MOSI, PB14 MISO         |
+//! | CS_ACC1 CS_ACC2 CS_IMU / IMU_INT | PB12 PC3 PB10 / PC9 (EXTI 9)           |
+//! | CS_GYRO GYRO_RST / GYRO_DRY      | PC12 PB8 / PD2 (EXTI 2), no driver yet |
 //! | LPUART1 to the carrier           | PA2 TX, PA3 RX                         |
 //! | QUIET (open drain, active low)   | PA15                                   |
 //! | USB FS                           | PA11 DM, PA12 DP                       |
@@ -47,10 +48,10 @@ bind_interrupts!(pub struct Irqs {
     GPDMA1_CHANNEL3 => dma::InterruptHandler<peripherals::GPDMA1_CH3>;
     GPDMA1_CHANNEL4 => dma::InterruptHandler<peripherals::GPDMA1_CH4>;
     GPDMA1_CHANNEL5 => dma::InterruptHandler<peripherals::GPDMA1_CH5>;
+    EXTI0 => exti::InterruptHandler<interrupt::typelevel::EXTI0>;
+    EXTI1 => exti::InterruptHandler<interrupt::typelevel::EXTI1>;
     EXTI7 => exti::InterruptHandler<interrupt::typelevel::EXTI7>;
-    EXTI8 => exti::InterruptHandler<interrupt::typelevel::EXTI8>;
     EXTI9 => exti::InterruptHandler<interrupt::typelevel::EXTI9>;
-    EXTI10 => exti::InterruptHandler<interrupt::typelevel::EXTI10>;
 });
 
 /// A shared SPI bus.
@@ -161,22 +162,22 @@ pub fn init(p: Peripherals, spawner: Spawner) -> Board {
     let mags = Mags::new(
         [
             Rm3100::new(SpiDev::new(spi1, cs(p.PC6.into()))),
-            Rm3100::new(SpiDev::new(spi1, cs(p.PC7.into()))),
-            Rm3100::new(SpiDev::new(spi1, cs(p.PC8.into()))),
+            Rm3100::new(SpiDev::new(spi1, cs(p.PC2.into()))),
+            Rm3100::new(SpiDev::new(spi1, cs(p.PB2.into()))),
         ],
         [
-            ExtiInput::new(p.PC9, p.EXTI9, Pull::Down, Irqs),
-            ExtiInput::new(p.PA8, p.EXTI8, Pull::Down, Irqs),
-            ExtiInput::new(p.PC10, p.EXTI10, Pull::Down, Irqs),
+            ExtiInput::new(p.PC7, p.EXTI7, Pull::Down, Irqs),
+            ExtiInput::new(p.PC1, p.EXTI1, Pull::Down, Irqs),
+            ExtiInput::new(p.PB0, p.EXTI0, Pull::Down, Irqs),
         ],
         [
-            Output::new(p.PC11, Level::Low, Speed::Low),
-            Output::new(p.PC12, Level::Low, Speed::Low),
-            Output::new(p.PD2, Level::Low, Speed::Low),
+            Output::new(p.PC8, Level::Low, Speed::Low),
+            Output::new(p.PH1, Level::Low, Speed::Low),
+            Output::new(p.PC4, Level::Low, Speed::Low),
         ],
     );
 
-    // --- SPI2: two SCA3300 and the IMU, 4 MHz, mode 0. ---
+    // --- SPI2: two SCA3300, the IMU and the gyro, 4 MHz, mode 0. ---
     static SPI2_BUS: StaticCell<SpiBus> = StaticCell::new();
     let mut spi2_cfg = spi::Config::default();
     spi2_cfg.frequency = Hertz(4_000_000);
@@ -194,12 +195,18 @@ pub fn init(p: Peripherals, spawner: Spawner) -> Board {
     let spi2 = SPI2_BUS.init(Mutex::new(spi2));
     let accels = Accels::new(
         [
-            Sca3300::new(SpiDev::new(spi2, cs(p.PB4.into())), Delay),
-            Sca3300::new(SpiDev::new(spi2, cs(p.PB5.into())), Delay),
+            Sca3300::new(SpiDev::new(spi2, cs(p.PB12.into())), Delay),
+            Sca3300::new(SpiDev::new(spi2, cs(p.PC3.into())), Delay),
         ],
-        Icm42688::new(SpiDev::new(spi2, cs(p.PB6.into())), Delay),
-        ExtiInput::new(p.PB7, p.EXTI7, Pull::None, Irqs),
+        Icm42688::new(SpiDev::new(spi2, cs(p.PB10.into())), Delay),
+        ExtiInput::new(p.PC9, p.EXTI9, Pull::None, Irqs),
     );
+
+    // The SCH16T gyro shares SPI2 and has no driver yet, and neither line has a pull resistor on
+    // the board: hold it deselected and in reset so it cannot drive MISO. The pins are leaked on
+    // purpose, dropping them would return them to analog and float both lines.
+    core::mem::forget(cs(p.PC12.into()));
+    core::mem::forget(Output::new(p.PB8, Level::Low, Speed::Low));
 
     // --- ADC1: Pt1000 dividers, 14 bit, 64× hardware averaging, VREFINT for the VDDA reading. ---
     let adc = Adc::new_with_config(
@@ -209,7 +216,7 @@ pub fn init(p: Peripherals, spawner: Spawner) -> Board {
             averaging: Some(Averaging::Samples64),
         },
     );
-    let temps = Temps::new(adc, [p.PC0.degrade_adc(), p.PC1.degrade_adc(), p.PC2.degrade_adc()]);
+    let temps = Temps::new(adc, [p.PB1.degrade_adc(), p.PC0.degrade_adc(), p.PC5.degrade_adc()]);
 
     let quiet = OutputOpenDrain::new(p.PA15, Level::High, Speed::Low);
     let sensors = Sensors::new(mags, accels, temps, quiet);
