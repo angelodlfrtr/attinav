@@ -803,8 +803,12 @@ placement later.
 
 **Status 2026-12-20:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
 from the edge, origins on the 0.25 mm grid, DRC free of design-rule errors). **Routing
-not started**: the earlier routing was removed when the placement and the MCU pin map
-changed, so every net is open.
+done, not reviewed**: the earlier routing was removed when the placement and the MCU pin
+map changed, and every net was routed again the same day (1509 track segments, 246 vias,
+signals on F.Cu and B.Cu only). KiCad DRC with refilled zones: 0 errors, 0 unconnected,
+24 warnings (silkscreen overlaps, and two footprints that differ from their library
+copy). Four parts were nudged to open routing channels (TP26, R33, R35, R36). Items 6 and
+7 above guided the routing but are still to be checked by eye before fabrication.
 
 ---
 
