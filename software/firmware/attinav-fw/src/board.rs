@@ -11,8 +11,8 @@
 //! | TEMP_MAG1..3 (Pt1000 dividers)   | PB1 PC0 PC5 = ADC1_IN16, IN1, IN14     |
 //! | SPI2 → 2× SCA3300 + IMU + gyro   | PB13 SCK, PB15 MOSI, PB14 MISO         |
 //! | CS_ACC1 CS_ACC2 CS_IMU / IMU_INT | PB12 PC3 PB10 / PC9 (EXTI 9)           |
-//! | CS_GYRO GYRO_RST / GYRO_DRY      | PC12 PB8 / PD2 (EXTI 2), no driver yet |
-//! | LPUART1 to the carrier           | PA2 TX, PA3 RX                         |
+//! | CS_GYRO GYRO_RST / GYRO_DRY      | PC12 PB8 / PD2, held in reset, unused  |
+//! | LPUART1 to the carrier           | PA2 TX, PA3 RX (internal pull-up)      |
 //! | QUIET (open drain, active low)   | PA15                                   |
 //! | USB FS                           | PA11 DM, PA12 DP                       |
 //! | status LED                       | PA0                                    |
@@ -74,6 +74,17 @@ const LED_ON: Level = Level::High;
 /// `QUIET` is an open-drain output pulled up on the carrier; asserted = driven low.
 pub const QUIET_ASSERTED: Level = Level::Low;
 
+/// Output speed of every SPI line (SCK, MOSI, chip selects): the slowest setting, `OSPEEDR = 00`.
+///
+/// The buses have no series resistors and one trunk passes 1.5 mm from a coil, so the edges are
+/// kept as slow as the clocks allow. STM32U575 datasheet (DS13737 Rev 10, table 96, HSLV off,
+/// 2.7 V ≤ VDDIO ≤ 3.6 V, 50 pF): speed 00 is good for 12.5 MHz with rise and fall times of at
+/// most 17 ns; PB15 (SPI2 MOSI) is an `FT_c` pad, for which table 98 gives 10 MHz and 33 ns. The
+/// fastest clock in use is 4 MHz on SPI2 (125 ns per half period) and SPI1 runs at 1 MHz, so the
+/// lowest speed meets both with margin and nothing faster is justified: the next setting (01)
+/// only sharpens the edges (5.8 ns at 30 pF).
+const SPI_PIN_SPEED: Speed = Speed::Low;
+
 /// Clock tree: no crystal on the board. HSI (16 MHz) × 10 through PLL1 → 160 MHz system clock at
 /// voltage range 1; HSI48 trimmed by the CRS from USB start-of-frame feeds the USB and is the
 /// `ICLK` source. The ADC runs from the untouched 16 MHz HSI (its limit is 55 MHz).
@@ -111,6 +122,9 @@ pub struct UartParts {
 pub fn start_uart(parts: UartParts, baud: u32, spawner: Spawner) {
     let mut uart_cfg = usart::Config::default();
     uart_cfg.baudrate = baud;
+    // `UART_RX` is driven by the carrier only. On USB alone nothing drives it and the board has no
+    // pull resistor there: hold the line at its idle (mark) level instead of letting it float.
+    uart_cfg.rx_pull = Pull::Up;
     let uart = Uart::new(
         parts.lpuart,
         parts.rx,
@@ -154,10 +168,11 @@ pub fn init(p: Peripherals, spawner: Spawner) -> Board {
     let mut spi1_cfg = spi::Config::default();
     spi1_cfg.frequency = Hertz(1_000_000);
     spi1_cfg.mode = spi::MODE_0;
+    spi1_cfg.gpio_speed = SPI_PIN_SPEED;
     let spi1 = Spi::new(p.SPI1, p.PA5, p.PA7, p.PA6, p.GPDMA1_CH0, p.GPDMA1_CH1, Irqs, spi1_cfg);
     let spi1 = SPI1_BUS.init(Mutex::new(spi1));
     fn cs(pin: embassy_stm32::Peri<'static, embassy_stm32::gpio::AnyPin>) -> Output<'static> {
-        Output::new(pin, Level::High, Speed::VeryHigh)
+        Output::new(pin, Level::High, SPI_PIN_SPEED)
     }
     let mags = Mags::new(
         [
@@ -177,11 +192,12 @@ pub fn init(p: Peripherals, spawner: Spawner) -> Board {
         ],
     );
 
-    // --- SPI2: two SCA3300, the IMU and the gyro, 4 MHz, mode 0. ---
+    // --- SPI2: two SCA3300 and the IMU, 4 MHz, mode 0 (the SCH16T gyro sits on the same bus). ---
     static SPI2_BUS: StaticCell<SpiBus> = StaticCell::new();
     let mut spi2_cfg = spi::Config::default();
     spi2_cfg.frequency = Hertz(4_000_000);
     spi2_cfg.mode = spi::MODE_0;
+    spi2_cfg.gpio_speed = SPI_PIN_SPEED;
     let spi2 = Spi::new(
         p.SPI2,
         p.PB13,
@@ -202,9 +218,12 @@ pub fn init(p: Peripherals, spawner: Spawner) -> Board {
         ExtiInput::new(p.PC9, p.EXTI9, Pull::None, Irqs),
     );
 
-    // The SCH16T gyro shares SPI2 and has no driver yet, and neither line has a pull resistor on
-    // the board: hold it deselected and in reset so it cannot drive MISO. The pins are leaked on
-    // purpose, dropping them would return them to analog and float both lines.
+    // The SCH16T gyro shares SPI2 but is not used: there is no driver for it and nothing in the
+    // firmware or the protocol reads it. It is held in reset (`GYRO_RST` low, permanently) and
+    // deselected so it cannot drive MISO; it is powered from `+3V3` the whole time, in reset, not
+    // in any low-power operating mode. Neither line has a pull resistor on the board, so both are
+    // driven from here on. The pins are leaked on purpose: dropping them would return them to
+    // analog and float both lines. `GYRO_DRY` (PD2) is left untouched (analog, no pull).
     core::mem::forget(cs(p.PC12.into()));
     core::mem::forget(Output::new(p.PB8, Level::Low, Speed::Low));
 

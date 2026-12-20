@@ -153,9 +153,18 @@ after a known payload layout are ignored (forward compatibility).
 |      1 |    2 | `mag_samples`  | magnetometer samples to average, 1..=4000; 0 = configured default |
 |      3 |    2 | `cycle_count`  | RM3100 cycle count, 30..=4000; 0 = configured default    |
 
-A shot runs for roughly `mag_samples / rate(cycle_count)` seconds, where the RM3100 single
-measurement rate is about `88 000 / (3 · cycle_count)` Hz (400 → 73 Hz → 1.4 s for 100 samples).
-The accelerometers and the IMU are sampled at `DeviceConfig::acc_rate_hz` for the same window.
+The triads are measured **one at a time** (an RM3100 drives its coils while it measures, and its
+neighbours would see that field), so a shot runs for roughly
+`3 · mag_samples / rate(cycle_count)` seconds with three working triads, where the RM3100 single
+measurement rate is about `88 000 / (3 · cycle_count)` Hz (400 → 73 Hz, 13.6 ms per triad, 41 ms
+per sample → about 4.2 s for 100 samples). Add one discarded sample and 20 ms of supply settling
+when the coils were unpowered before the shot, which is the case unless a magnetometer stream is
+running.
+
+The accelerometers and the IMU are read **between** two magnetometer measurements, never during
+one: once before each triad starts and once more after the last, at most
+`DeviceConfig::acc_rate_hz` times per second. With three triads at cycle count 400 that is about
+70 Hz. No SPI bus is clocked and the status LED is off while a triad measures.
 
 ### `StreamRequest` (4 bytes)
 
@@ -179,9 +188,11 @@ The accelerometers and the IMU are sampled at `DeviceConfig::acc_rate_hz` for th
 At every tick the device polls the selected sensors once and sends one `Sample` per selected
 sensor. The magnetometers are polled measurements, so the real rate is bounded by the cycle
 count; the ticker catches up but never exceeds the sensor. Samples are **dropped** on a link whose
-outbound queue is full rather than stalling the device. When triads are selected the rate is
-also clamped to 90 % of the RM3100 measurement rate at the current cycle count (about 66 Hz at
-400). A stream survives other requests except `Abort` and `Stream` with `enable = 0` (both emit
+outbound queue is full rather than stalling the device. The selected triads are measured one after
+the other and the other sensors are read once they are done, so when triads are selected the rate
+is also clamped to 90 % of the RM3100 measurement rate at the current cycle count divided by the
+number of selected triads (at 400: about 66 Hz for one triad, 22 Hz for all three). The coils of
+the working triads stay powered for as long as a stream selects a triad. A stream survives other requests except `Abort` and `Stream` with `enable = 0` (both emit
 `StreamStopped`); a `Shot` runs with the stream paused and the ticker restarts afterwards.
 
 ### `DeviceConfig` (56 bytes)
@@ -190,10 +201,10 @@ also clamped to 90 % of the RM3100 measurement rate at the current cycle count (
 |-------:|-----:|--------------------|------------------------------------------------------|
 |      0 |    2 | `mag_cycle_count`  | RM3100 cycle count for shots, 30..=4000              |
 |      2 |    2 | `mag_samples`      | samples averaged per shot, 1..=4000                  |
-|      4 |    2 | `acc_rate_hz`      | accelerometer / IMU rate during a shot, 10..=2000    |
+|      4 |    2 | `acc_rate_hz`      | upper bound of the accelerometer / IMU rate during a shot, 10..=2000 (they are read between magnetometer measurements, see `ShotRequest`) |
 |      6 |    2 | `quiet_lead_ms`    | delay between asserting `QUIET` and the first sample, ≤ 5000 |
 |      8 |    1 | `quiet_enabled`    | bool                                                 |
-|      9 |    1 | `led_enabled`      | bool                                                 |
+|      9 |    1 | `led_enabled`      | bool; the status LED shows firmware update and solve activity only, it is always off during a shot |
 |     10 |    2 | reserved (0)       |                                                      |
 |     12 |    4 | `mag_disagree_deg` | `Thresholds`, each an `f32`, finite and ≥ 0          |
 |     16 |    4 | `acc_disagree_deg` |                                                      |
@@ -296,7 +307,7 @@ device rejects a `Calibration` that is not (`BadPayload`).
 |     36 |    4 | `acc_spread_deg`        | `f32`, angle between the accelerometers         |
 |     40 |    4 | `azimuth_sigma_deg`     | `f32`, 1-σ from sample noise alone              |
 |     44 |    4 | `inclination_sigma_deg` | `f32`                                           |
-|     48 |    4 | `gyro_peak_dps`         | `f32`, NaN when the IMU is absent               |
+|     48 |    4 | `gyro_peak_dps`         | `f32`, peak rate of the ICM-42688-P gyroscope over its readings between the magnetometer measurements; NaN when the IMU is absent |
 |     52 |   12 | `mag_temp_c`            | 3 × `f32`                                       |
 |     64 |    8 | `acc_temp_c`            | 2 × `f32`                                       |
 |     72 |    4 | `calibration_id`        |                                                 |
@@ -432,7 +443,7 @@ connected link, dropped when a queue is full.
 |   4 | `MAG_NORM`             | fused `|B|` off the reference / calibration value by more than `mag_norm_tol` (distant iron, anomaly) |
 |   5 | `ACC_NORM`             | `|g|` off nominal by more than `acc_norm_tol` (motion, fault)       |
 |   6 | `DIP`                  | dip differs from the reference by more than `dip_tol_deg`           |
-|   7 | `MOTION`               | gyro peak above `motion_dps` during the window                      |
+|   7 | `MOTION`               | IMU gyro peak above `motion_dps` during the window (read before and after every magnetometer measurement) |
 |   8 | `MAG_NOISY`            | a triad's per-axis sample standard deviation exceeded `mag_noise_rel · |B|` |
 |   9 | `ACC_NOISY`            | same for an accelerometer                                           |
 |  10 | `SENSOR_FAULT`         | a sensor delivered no data                                          |
@@ -467,6 +478,10 @@ Severe flags (the result should not be recorded as a survey leg): `SENSOR_FAULT`
 |   5 | `Imu`, ICM-42688-P (motion gate only)       |
 
 In `Sample.sensor`, 5 means the IMU gyroscope and 6 the IMU accelerometer.
+
+"Gyro" in this protocol always means the gyroscope of the ICM-42688-P. The board also carries a
+Murata SCH16T-K20 gyro, which the firmware holds in reset and does not use: no message carries data
+from it and it has no sensor tag or `sensors_ok` bit.
 
 ## 10. Typical sessions
 

@@ -7,10 +7,12 @@
 //! * [`rm3100`]   — PNI RM3100 `MagI2C` magnetometer (SPI, 24-bit, cycle-count gain).
 //! * [`sca3300`]  — Murata SCA3300-D01 accelerometer / inclinometer (32-bit SPI frames with CRC-8).
 //! * [`icm42688`] — TDK ICM-42688-P 6-axis IMU, used only as a motion gate.
+//! * [`multiplex`] — one RM3100 triad measuring at a time, no bus traffic while it integrates.
 #![cfg_attr(not(any(test, feature = "std")), no_std)]
 #![warn(missing_docs)]
 
 pub mod icm42688;
+pub mod multiplex;
 pub mod rm3100;
 pub mod sca3300;
 

@@ -9,13 +9,19 @@ the carrier UART, calibrates itself on the device, and updates itself over the s
 Hardware design notes: `hardware/kicad/README.md` and `ROADMAP.md`. Wire protocol: `PROTOCOL.md`.
 Over-the-air update: `OTA.md`.
 
+The board also carries a Murata SCH16T-K20 gyro on the accelerometer bus. The firmware does not use
+it: it is held in reset (`GYRO_RST` low) and deselected from boot on, there is no driver for it and
+the protocol carries no data from it. It stays powered in that state; it is not in a low-power
+operating mode.
+
 ## Layout
 
 ```
 software/firmware
 ├── attinav-core      no_std, host-tested: maths, survey geometry, calibration model, LM solver,
 │                     quality flags, protocol codec, flash record framing
-├── attinav-sensors   async embedded-hal drivers: rm3100, sca3300, icm42688 (host-tested with mocks)
+├── attinav-sensors   async embedded-hal drivers: rm3100, sca3300, icm42688, and the one-triad-at-a-time
+│                     magnetometer sequence (host-tested with mocks)
 ├── attinav-fw        the application (Embassy, STM32U575)
 ├── attinav-boot      embassy-boot bootloader (swap + rollback)
 ├── flake.nix         development shell (toolchain, probe-rs, flip-link, binutils, dfu-util, picocom)
@@ -45,7 +51,7 @@ cargo boot-flash                # build + flash the bootloader (once per board)
 cargo fw-bin                    # raw image for an OTA update → target/attinav-fw.bin
 cargo fw-size                   # section sizes
 
-cargo test-host                 # unit tests of core + sensors on the host (51 tests)
+cargo test-host                 # unit tests of core + sensors on the host (55 tests)
 cargo lint                      # clippy, pedantic + nursery, -D warnings, firmware target
 cargo lint-host                 # same for the libraries incl. their tests
 ```
@@ -67,13 +73,15 @@ Single-core thread-mode executor, three tasks:
 Boot: bootloader (watchdog 32 s, swap/revert) → clocks (HSI → PLL 160 MHz, HSI48 + CRS for USB) →
 peripherals, watchdog re-armed at 16 s, USB →
 load config + calibration from flash (defaults when absent) → start the UART at the stored baud
-rate → power the triads, probe every sensor → confirm the image to the bootloader → serve requests.
+rate → power the triads, probe every sensor, cut the coil supplies again → confirm the image to
+the bootloader → serve requests.
 
 Request handling is strictly sequential. Long operations keep the device responsive:
 
-* a **shot** interleaves polled RM3100 measurements (data-ready on EXTI) with SCA3300 / IMU reads
-  on a ticker, checks the inbound queue between magnetometer samples (`Abort` and `Ping` are
-  honoured, anything else gets `Busy`) and pets the watchdog every sample;
+* a **shot** measures the triads one at a time (polled RM3100 measurements, data-ready on EXTI),
+  reads the SCA3300s and the IMU in the gaps between two measurements, checks the inbound queue
+  between magnetometer samples (`Abort` and `Ping` are honoured, anything else gets `Busy`) and
+  pets the watchdog every sample;
 * a **solve** runs one Levenberg–Marquardt iteration per step and yields to the link tasks between
   steps (the Cortex-M33 has no double-precision FPU; a full 56-shot solve takes seconds);
 * **streaming** is driven by a ticker inside the main `select`, so requests are still served.
@@ -85,12 +93,51 @@ Unsolicited frames are dropped on a link whose outbound queue is full; replies w
 1. Optional cycle-count change on the triads, Pt1000 + VDDA reading.
 2. Assert `QUIET` (open drain to the carrier: no BLE, backlight fixed, converters steady), wait
    `quiet_lead_ms`.
-3. Acquire `mag_samples` single measurements from all three triads in lock-step while the two
-   accelerometers and the IMU are read at `acc_rate_hz`. Means and sample standard deviations
-   accumulate in Welford form; the IMU gyro peak is kept.
-4. Release `QUIET`, evaluate (`attinav_core::quality::evaluate`): temperature-interpolated affine
+   The status LED is switched off, and the AVDD switches of the working triads are closed during
+   that wait (20 ms settle).
+3. Acquire `mag_samples` rounds. In a round each triad in turn is started alone, left to
+   integrate with both SPI buses idle, then read; the two accelerometers and the IMU are read
+   just before each triad starts (at most `acc_rate_hz` times a second) and once more at the end.
+   Means and sample standard deviations accumulate in Welford form; the IMU gyro peak is kept.
+4. Cut AVDD to the triads, release `QUIET`, evaluate (`attinav_core::quality::evaluate`): temperature-interpolated affine
    models per sensor, triad agreement (the closest pair is fused when one disagrees), norm and dip
    checks against the stored or external reference, noise, motion → `ShotResult` + flags.
+
+### Magnetic hygiene of the acquisition
+
+The sequence implements the hardware's rules (`hardware/kicad/README.md`, "Magnetic hygiene
+rules", 5 and 8, and the per-triad AVDD switches); `attinav_sensors::multiplex` owns the order and
+its host tests check it.
+
+* **One triad at a time.** An RM3100 drives its coils while it measures. A triad is started only
+  after the previous one has been read.
+* **Nothing toggles while a triad integrates.** Between a start command and the data-ready edge
+  no SPI transaction is issued on either bus and the LED is off. Accelerometer and IMU reads, the
+  result read-out and the look at the inbound queue all happen in the gaps. USB and UART traffic
+  is not gated: replies and log frames may still leave during an integration.
+* **Coils unpowered outside an acquisition.** AVDD of the three triads is on only during a shot,
+  a calibration shot or a magnetometer stream; the registers are retained on DVDD. AVDD is not
+  cycled per sample: an idle `MagI2C` does not drive its coils, the TPS22917 needs about 4 ms to
+  turn on with its 1 nF slew capacitor and PNI gives no analogue start-up time, so cycling it
+  inside a shot would add a settle time and a possible power-on transient to every one of the 300
+  measurements without making anything quieter. After a power-on the first round is discarded.
+* **Slow edges.** SCK, MOSI and the chip selects run at the lowest GPIO speed (see `board.rs`).
+
+Timing at the defaults (cycle count 400, 100 samples), from the datasheet rate of
+`88 000 / cycle_count` axis measurements per second, not yet measured on a board:
+
+| step                                             | time      |
+|--------------------------------------------------|-----------|
+| AVDD settle, overlapping `quiet_lead_ms` (20 ms) | 20 ms     |
+| discarded first round after power-on             | ≈ 41 ms   |
+| one triad: integration 13.6 ms + read-out, accelerometer and IMU reads | ≈ 14 ms |
+| one round of three triads                        | ≈ 42 ms   |
+| 100 rounds                                       | ≈ 4.2 s   |
+| whole shot                                       | ≈ 4.3 s   |
+
+This is three times the 1.4 s of a simultaneous read. Hand tremor over the longer window is
+averaged like before and the motion gate brackets every integration; where the time matters,
+lower `mag_samples` or the cycle count rather than measuring the triads together.
 
 ## Calibration
 
@@ -134,7 +181,13 @@ shot path allocates or panics on bad input; the only panics left are `StaticCell
 
 ## Status
 
-Builds, lints and tests clean (2026-11-10). Not yet run on hardware: Rev B boards are not back
-from fabrication. Things to verify on the first board, in order: USB enumeration and defmt output,
-sensor identity bits in `Info.sensors_ok`, Pt1000 readings against a thermometer, raw streaming
-noise at cycle count 400, a shot with `NO_QUIET`, then a full calibration.
+Builds, lints and tests clean (2026-12-21). Not yet run on hardware: no Rev B board has been
+built. Things to verify on the first board, in order: USB enumeration and defmt output,
+sensor identity bits in `Info.sensors_ok`, Pt1000 readings against a thermometer, the raw sign of
+every magnetometer axis on every triad (nose north and level: X > 0, Y ≈ 0, Z > 0; the full table
+and what each failure means are in `hardware/kicad/README.md`, "Magnetometer coil polarity" — do
+this before any calibration, which would silently absorb two inverted axes), raw streaming
+noise at cycle count 400, a shot with `NO_QUIET`, then a full calibration. For the acquisition
+sequence: the real duration of a round, that the first sample after the coils are powered does not
+differ from the later ones (settle time and discarded round), SPI signal integrity at the lowest
+GPIO speed, and the level of `UART_RX` with no carrier attached.

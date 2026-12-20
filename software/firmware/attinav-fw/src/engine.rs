@@ -22,10 +22,11 @@ use attinav_core::quality::{self, FieldReference, QualityFlags, ShotInput};
 use attinav_core::solver::{CalShot, Progress, ShotBuffer, SolveJob, SolveOptions};
 use attinav_core::stats::Accumulator3;
 use attinav_core::wire::WireError;
+use attinav_sensors::multiplex;
 
 use crate::board;
 use crate::link::{self, Inbound, LinkId};
-use crate::sensors::Sensors;
+use crate::sensors::{Accels, Sensors};
 use crate::store::{FwUpdate, Store, UpdateError};
 
 /// Bits of `Info::sensors_ok` for the triads and the accelerometers.
@@ -63,6 +64,54 @@ struct Acquisition {
     gyro_peak_dps: Option<f64>,
     aborted: bool,
     duration: Duration,
+}
+
+/// Every triad (the `wanted` mask of a shot).
+const ALL_TRIADS: [bool; MAG_COUNT] = [true; MAG_COUNT];
+/// Stream selection bits of the three triads.
+const MAG_STREAM: u8 = stream_sensors::MAG1 | stream_sensors::MAG2 | stream_sensors::MAG3;
+
+/// Accelerometer and motion-gate samples of one shot. They are taken between two magnetometer
+/// integrations, never during one (see [`Engine::acquire`]).
+struct Motion {
+    acc: [Accumulator3; ACC_COUNT],
+    acc_temp: [Accumulator3; ACC_COUNT],
+    gyro_peak: Option<f64>,
+    /// Shortest interval between two reads, `1 / acc_rate_hz`.
+    period: Duration,
+    last: Option<Instant>,
+}
+
+impl Motion {
+    fn new(acc_rate_hz: u16) -> Self {
+        Self {
+            acc: [Accumulator3::new(); ACC_COUNT],
+            acc_temp: [Accumulator3::new(); ACC_COUNT],
+            gyro_peak: None,
+            period: Duration::from_micros(1_000_000 / u64::from(acc_rate_hz.clamp(10, 2000))),
+            last: None,
+        }
+    }
+
+    /// Reads both accelerometers and the IMU. Skipped when the previous read is younger than the
+    /// configured period, unless `force` is set.
+    async fn sample(&mut self, accels: &mut Accels, force: bool) {
+        if !force && self.last.is_some_and(|t| t.elapsed() < self.period) {
+            return;
+        }
+        self.last = Some(Instant::now());
+        let a = accels.read().await;
+        for (k, v) in a.iter().enumerate() {
+            if let Some((v, t)) = v {
+                self.acc[k].push(*v);
+                self.acc_temp[k].push(Vec3::new(f64::from(*t), 0.0, 0.0));
+            }
+        }
+        if let Some(r) = accels.read_imu().await {
+            let rate = f64::from(r.rate_dps);
+            self.gyro_peak = Some(self.gyro_peak.map_or(rate, |p| p.max(rate)));
+        }
+    }
 }
 
 /// What a long operation found in the inbound queue while running.
@@ -193,6 +242,15 @@ impl Engine {
         }
     }
 
+    /// Cuts the coil supplies at the end of an acquisition window, unless a running stream still
+    /// measures with the triads.
+    fn release_mags(&mut self) {
+        let streaming = self.stream.as_ref().is_some_and(|(r, ..)| r.sensors & MAG_STREAM != 0);
+        if !streaming {
+            self.sensors.mags.de_energise();
+        }
+    }
+
     /// Writes configuration and calibration to flash and reports the outcome as a reply status.
     async fn persist(&mut self) -> Status {
         match self.store.save(&self.config, &self.cal).await {
@@ -276,6 +334,7 @@ impl Engine {
             HostMessage::Shot(r) => self.shot(link, seq, r).await,
             HostMessage::Abort => {
                 if self.stream.take().is_some() {
+                    self.release_mags();
                     link::broadcast(&DeviceMessage::Event(Event {
                         kind: EventKind::StreamStopped,
                         detail: 0,
@@ -445,6 +504,7 @@ impl Engine {
     async fn set_stream(&mut self, link: LinkId, seq: u8, r: StreamRequest) {
         if !r.enable {
             if self.stream.take().is_some() {
+                self.release_mags();
                 link::broadcast(&DeviceMessage::Event(Event {
                     kind: EventKind::StreamStopped,
                     detail: 0,
@@ -452,16 +512,23 @@ impl Engine {
             }
             return ack(link, seq, host_kind::STREAM, Status::Ok, 0).await;
         }
-        // A polled RM3100 measurement bounds the rate when triads are selected; a faster ticker
-        // would only run permanently behind.
+        // The selected triads are measured one after the other, which bounds the rate; a faster
+        // ticker would only run permanently behind.
         let mut rate = r.rate_hz.clamp(1, 500);
-        if r.sensors & (stream_sensors::MAG1 | stream_sensors::MAG2 | stream_sensors::MAG3) != 0 {
-            let max_hz = attinav_sensors::rm3100::max_sample_rate_hz(self.sensors.mags.cycle_count()) * 0.9;
+        let triads = (r.sensors & MAG_STREAM).count_ones() as usize;
+        if triads != 0 {
+            let max_hz = multiplex::max_round_rate_hz(self.sensors.mags.cycle_count(), triads) * 0.9;
             rate = rate.min((max_hz as u16).max(1));
         }
         self.sensors.mags.begin_window();
         let ticker = Ticker::every(Duration::from_micros(1_000_000 / u64::from(rate)));
         self.stream = Some((r, link, ticker, 0));
+        // The coils stay powered for as long as the stream measures with them.
+        if triads == 0 {
+            self.release_mags();
+        } else {
+            self.sensors.mags.energise().await;
+        }
         ack(link, seq, host_kind::STREAM, Status::Ok, rate).await;
     }
 
@@ -474,12 +541,14 @@ impl Engine {
         let tick = *tick;
         let t_ms = self.boot.elapsed().as_millis() as u32;
         let sensors = req.sensors;
-        let want_mag = sensors & (stream_sensors::MAG1 | stream_sensors::MAG2 | stream_sensors::MAG3) != 0;
+        let want_mag = sensors & MAG_STREAM != 0;
         let want_acc = sensors & (stream_sensors::ACC1 | stream_sensors::ACC2) != 0;
         let want_imu = sensors & (stream_sensors::IMU_GYRO | stream_sensors::IMU_ACC) != 0;
 
         if want_mag {
-            let m = self.sensors.mags.sample().await;
+            // Only the selected triads, one at a time; the other sensors are read afterwards.
+            let wanted = core::array::from_fn(|k| sensors & (1 << k) != 0);
+            let m = self.sensors.mags.sample(wanted, async |_| {}).await;
             for (k, v) in m.iter().enumerate() {
                 if sensors & (1 << k) != 0
                     && let Some(v) = v
@@ -541,76 +610,69 @@ impl Engine {
     // Shots
     // ------------------------------------------------------------------------------------------
 
-    /// Acquires one shot's worth of samples: `n_mag` polled magnetometer samples while the
-    /// accelerometers and the IMU are read at `acc_rate_hz`.
-    async fn acquire(&mut self, n_mag: u16, acc_rate_hz: u16) -> Acquisition {
+    /// Acquires one shot's worth of samples: `n_mag` rounds over the triads, the accelerometers
+    /// and the IMU being read in the gaps between two magnetometer integrations.
+    ///
+    /// The sequence follows the magnetic hygiene rules of the hardware (README, rules 5 and 8).
+    /// One round is, for each working triad in turn:
+    ///
+    /// 1. read both accelerometers and the IMU on SPI2 (at most `acc_rate_hz` times a second);
+    /// 2. start that triad alone;
+    /// 3. wait for its data-ready edge with both SPI buses idle and the LED off;
+    /// 4. read its result.
+    ///
+    /// So only one triad drives its coils at a time, and no bus is clocked while it integrates.
+    /// The motion gate keeps its meaning: every integration is bracketed by an IMU reading before
+    /// and after it, the last one by the forced read that closes the window. The price is time:
+    /// the triads take turns, so a shot lasts three integrations per sample instead of one.
+    ///
+    /// The coils must be powered. `fresh` says they were powered for this shot only a settle time
+    /// ago; one round is then measured and thrown away first, because PNI specifies no analogue
+    /// start-up time for the `MagI2C` and the first reading after power-on is the one at risk.
+    async fn acquire(&mut self, n_mag: u16, acc_rate_hz: u16, fresh: bool) -> Acquisition {
         let start = Instant::now();
         let mut mag = [Accumulator3::new(); MAG_COUNT];
-        let mut acc = [Accumulator3::new(); ACC_COUNT];
-        let mut acc_temp = [Accumulator3::new(); ACC_COUNT];
-        let mut gyro_peak: Option<f64> = None;
+        let mut motion = Motion::new(acc_rate_hz);
         let mut aborted = false;
 
         let mags = &mut self.sensors.mags;
         let accels = &mut self.sensors.accels;
-        let watchdog = &mut self.watchdog;
-        // Set by the magnetometer loop when it is done; the accelerometer loop then exits at its
-        // next tick instead of being cancelled in the middle of an SPI frame.
-        let done = core::cell::Cell::new(false);
 
         mags.begin_window();
-        let mag_fut = async {
-            for _ in 0..n_mag {
-                // A shot may legitimately run for minutes (4000 samples at a high cycle count).
-                watchdog.pet();
-                let s = mags.sample().await;
-                for (k, v) in s.iter().enumerate() {
-                    if let Some(v) = v {
-                        mag[k].push(*v);
-                    }
-                }
-                if mags.active().iter().all(|a| !a) {
-                    break;
-                }
-                if let Ok(req) = link::INBOUND.try_receive() {
-                    let kind = req.header.kind;
-                    let status = if kind == host_kind::ABORT || kind == host_kind::PING {
-                        Status::Ok
-                    } else {
-                        Status::Busy
-                    };
-                    ack(req.link, req.header.seq, kind, status, 0).await;
-                    if kind == host_kind::ABORT {
-                        aborted = true;
-                        break;
-                    }
+        if fresh {
+            mags.sample(ALL_TRIADS, async |_| {}).await;
+        }
+        for _ in 0..n_mag {
+            // A shot may legitimately run for minutes (4000 samples at a high cycle count).
+            self.watchdog.pet();
+            let s = mags
+                .sample(ALL_TRIADS, async |_| motion.sample(accels, false).await)
+                .await;
+            for (k, v) in s.iter().enumerate() {
+                if let Some(v) = v {
+                    mag[k].push(*v);
                 }
             }
-            done.set(true);
-        };
-        let acc_fut = async {
-            let mut ticker = Ticker::every(Duration::from_micros(
-                1_000_000 / u64::from(acc_rate_hz.clamp(10, 2000)),
-            ));
-            loop {
-                ticker.next().await;
-                if done.get() {
+            if mags.active().iter().all(|a| !a) {
+                break;
+            }
+            // Between two rounds nothing integrates: the place to look at the inbound queue.
+            if let Ok(req) = link::INBOUND.try_receive() {
+                let kind = req.header.kind;
+                let status = if kind == host_kind::ABORT || kind == host_kind::PING {
+                    Status::Ok
+                } else {
+                    Status::Busy
+                };
+                ack(req.link, req.header.seq, kind, status, 0).await;
+                if kind == host_kind::ABORT {
+                    aborted = true;
                     break;
                 }
-                let a = accels.read().await;
-                for (k, v) in a.iter().enumerate() {
-                    if let Some((v, t)) = v {
-                        acc[k].push(*v);
-                        acc_temp[k].push(Vec3::new(f64::from(*t), 0.0, 0.0));
-                    }
-                }
-                if let Some(r) = accels.read_imu().await {
-                    let rate = f64::from(r.rate_dps);
-                    gyro_peak = Some(gyro_peak.map_or(rate, |p| p.max(rate)));
-                }
             }
-        };
-        join(mag_fut, acc_fut).await;
+        }
+        // Closes the bracket around the last integration.
+        motion.sample(accels, true).await;
         for (k, faulted) in mags.faults().iter().enumerate() {
             if *faulted {
                 link::broadcast(&DeviceMessage::Event(Event {
@@ -622,9 +684,9 @@ impl Engine {
 
         Acquisition {
             mag,
-            acc,
-            acc_temp_c: acc_temp.map(|a| (a.count() > 0).then(|| a.mean().x)),
-            gyro_peak_dps: if accels.imu_ok { gyro_peak } else { None },
+            acc: motion.acc,
+            acc_temp_c: motion.acc_temp.map(|a| (a.count() > 0).then(|| a.mean().x)),
+            gyro_peak_dps: if accels.imu_ok { motion.gyro_peak } else { None },
             aborted,
             duration: start.elapsed(),
         }
@@ -641,13 +703,19 @@ impl Engine {
         quiet: bool,
     ) -> (ShotInput, Acquisition, crate::sensors::TempReading) {
         let temps = self.sensors.temps.read();
-        if quiet {
+        // The LED stays dark for the whole window, whatever was showing: a steady current can be
+        // calibrated out, one that changes during the read cannot.
+        board::led_set(&mut self.led, false);
+        let lead_ms = if quiet {
             self.sensors.set_quiet(true);
-            Timer::after_millis(u64::from(self.config.quiet_lead_ms)).await;
-        }
-        self.led(true);
-        let acq = self.acquire(mag_samples, self.config.acc_rate_hz).await;
-        self.led(false);
+            u64::from(self.config.quiet_lead_ms)
+        } else {
+            0
+        };
+        // The coil supplies settle while the carrier goes quiet.
+        let (fresh, ()) = join(self.sensors.mags.energise(), Timer::after_millis(lead_ms)).await;
+        let acq = self.acquire(mag_samples, self.config.acc_rate_hz, fresh).await;
+        self.release_mags();
         if quiet {
             self.sensors.set_quiet(false);
         }

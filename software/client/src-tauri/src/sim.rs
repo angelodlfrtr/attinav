@@ -621,7 +621,10 @@ impl Simulator {
         let truth = Truth::new(cycle_count, ctl.field_ut);
         let n_mag = f64::from(mag_samples);
         let acc_rate = f64::from(self.config.acc_rate_hz.clamp(10, 2000));
+        // The firmware reads the accelerometers once before each triad measurement, so the
+        // configured rate is only an upper bound.
         let n_acc = (shot_duration(mag_samples, cycle_count, &self.config).as_secs_f64() * acc_rate)
+            .min(n_mag * TRIADS + 1.0)
             .max(1.0)
             .floor();
 
@@ -927,14 +930,23 @@ const fn can_shoot(sensors_ok: u8) -> bool {
     (sensors_ok & 0b0_0111) != 0 && (sensors_ok & 0b1_1000) != 0
 }
 
-/// Wall-clock duration of a shot: `QUIET` lead plus `n` polled RM3100 measurements.
+/// Triads the firmware measures one after the other in each round.
+const TRIADS: f64 = 3.0;
+
+/// Settle time the firmware waits after closing the AVDD switches of the triads.
+const AVDD_SETTLE_S: f64 = 0.020;
+
+/// Wall-clock duration of a shot, as the firmware sequences it: the AVDD settle time overlapping
+/// the `QUIET` lead, one discarded round, then `n` rounds in which the three triads are measured
+/// one at a time (computed from the datasheet rate, not measured on hardware).
 fn shot_duration(mag_samples: u16, cycle_count: u16, config: &DeviceConfig) -> Duration {
-    let rate_hz = 88_000.0 / 3.0 / f64::from(cycle_count.max(1));
-    let acquisition = f64::from(mag_samples) / rate_hz;
+    let triad_rate_hz = 88_000.0 / 3.0 / f64::from(cycle_count.max(1));
+    let round = TRIADS / triad_rate_hz;
+    let acquisition = (f64::from(mag_samples) + 1.0) * round;
     let lead = if config.quiet_enabled {
-        f64::from(config.quiet_lead_ms) / 1000.0
+        (f64::from(config.quiet_lead_ms) / 1000.0).max(AVDD_SETTLE_S)
     } else {
-        0.0
+        AVDD_SETTLE_S
     };
     Duration::from_secs_f64(acquisition + lead)
 }

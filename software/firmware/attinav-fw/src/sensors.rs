@@ -4,7 +4,6 @@
 //! This module owns the hardware access patterns (power sequencing, data-ready waits, pipelined
 //! reads); the shot logic that decides *what* to acquire lives in the engine.
 
-use embassy_futures::join::join;
 use embassy_stm32::adc::{Adc, AnyAdcChannel, SampleTime, VrefInt};
 use embassy_stm32::exti::ExtiInput;
 use embassy_stm32::gpio::{Output, OutputOpenDrain};
@@ -16,6 +15,7 @@ use attinav_core::calibration::{ACC_COUNT, MAG_COUNT};
 use attinav_core::math::Vec3;
 use attinav_core::pt1000::{self, Divider};
 use attinav_sensors::icm42688::{self, Icm42688};
+use attinav_sensors::multiplex::{self, DataReady};
 use attinav_sensors::rm3100::Rm3100;
 use attinav_sensors::sca3300::{self, Sca3300};
 
@@ -24,6 +24,14 @@ use crate::board::{QUIET_ASSERTED, SpiDev};
 /// Longest wait for a magnetometer data-ready edge. A three-axis measurement at the highest
 /// accepted cycle count (4000) takes ~400 ms.
 const DRDY_TIMEOUT: Duration = Duration::from_millis(600);
+/// Wait between closing the AVDD switches and the first use of the triads.
+///
+/// PNI's manual (Doc 1017252, §4.3.1) allows AVDD to be off whenever no measurement is running,
+/// with the registers retained on DVDD, but gives no analogue start-up time: the `MagI2C` simply
+/// comes up idle. The figure is therefore set by the switch. The TPS22917 turns on in
+/// 3.8 µs/pF × CT at 3.6 V (SLVSDW8B §7.6, typical, no maximum given), 3.8 ms with the board's
+/// 1 nF, into 1.1 µF. 20 ms is five times that.
+const AVDD_SETTLE: Duration = Duration::from_millis(20);
 /// VREFINT factory calibration (RM0456): 14-bit code at VDDA = 3.0 V, 30 °C.
 const VREFINT_CAL_ADDR: usize = 0x0BFA_07A5;
 const VREFINT_CAL_VDDA_MV: f64 = 3000.0;
@@ -34,11 +42,29 @@ pub const fn sensor_bit(tag: u8) -> u8 {
     1 << tag
 }
 
+/// Data-ready line of one triad, with the time limit that keeps a dead triad from stalling a round.
+struct Drdy(ExtiInput<'static, Async>);
+
+impl DataReady for Drdy {
+    async fn wait_ready(&mut self) -> bool {
+        with_timeout(DRDY_TIMEOUT, self.0.wait_for_high()).await.is_ok()
+    }
+}
+
 /// The three magnetometer triads.
+///
+/// Magnetic hygiene (hardware README, rules 5 and 8, and the per-triad AVDD switches):
+///
+/// * the coils are only powered inside an acquisition window ([`Self::energise`] /
+///   [`Self::de_energise`]); between windows AVDD is off and the registers live on DVDD;
+/// * inside a window the triads measure strictly one after the other ([`Self::sample`]), and
+///   nothing is sent on their bus while one integrates.
 pub struct Mags {
     dev: [Rm3100<SpiDev>; MAG_COUNT],
-    drdy: [ExtiInput<'static, Async>; MAG_COUNT],
+    drdy: [Drdy; MAG_COUNT],
     power: [Output<'static>; MAG_COUNT],
+    /// AVDD is on for the working triads.
+    energised: bool,
     /// Triads that answered their identity check.
     pub ok: [bool; MAG_COUNT],
     /// Triads that failed during the current acquisition window (see [`Self::begin_window`]).
@@ -47,15 +73,16 @@ pub struct Mags {
 
 impl Mags {
     /// Wraps the drivers; the triads stay unpowered until [`Self::power_up`].
-    pub const fn new(
+    pub fn new(
         dev: [Rm3100<SpiDev>; MAG_COUNT],
         drdy: [ExtiInput<'static, Async>; MAG_COUNT],
         power: [Output<'static>; MAG_COUNT],
     ) -> Self {
         Self {
             dev,
-            drdy,
+            drdy: drdy.map(Drdy),
             power,
+            energised: false,
             ok: [false; MAG_COUNT],
             fault: [false; MAG_COUNT],
         }
@@ -93,13 +120,14 @@ impl Mags {
             .any(|(d, ok)| ok && d.cycle_count() != cycle_count)
     }
 
-    /// Enables the three AVDD switches, probes the triads and sets the cycle count.
+    /// Enables the three AVDD switches, probes the triads and sets the cycle count. The triads are
+    /// left powered; the caller cuts AVDD again with [`Self::de_energise`] once bring-up is over.
     pub async fn power_up(&mut self, cycle_count: u16) -> [bool; MAG_COUNT] {
         for p in &mut self.power {
             p.set_high();
         }
-        // TPS22917 rise + RM3100 power-on reset.
-        Timer::after_millis(20).await;
+        Timer::after(AVDD_SETTLE).await;
+        self.energised = true;
         for (i, dev) in self.dev.iter_mut().enumerate() {
             self.ok[i] = match dev.probe().await {
                 Ok(_) => {
@@ -116,13 +144,29 @@ impl Mags {
         self.ok
     }
 
-    /// Cuts AVDD to the triads (sleep).
-    #[allow(dead_code, reason = "used by the planned low-power mode")]
-    pub fn power_down(&mut self) {
+    /// Powers the coils of the working triads for an acquisition window and waits for the rails.
+    /// Returns `true` when they were off before, `false` (at once) when they were already on.
+    pub async fn energise(&mut self) -> bool {
+        if self.energised {
+            return false;
+        }
+        for (p, ok) in self.power.iter_mut().zip(self.ok) {
+            if ok {
+                p.set_high();
+            }
+        }
+        Timer::after(AVDD_SETTLE).await;
+        self.energised = true;
+        true
+    }
+
+    /// Cuts AVDD to every triad: no coil can be driven outside an acquisition window. Identity and
+    /// cycle count are kept (the registers are retained on DVDD), so no new probe is needed.
+    pub fn de_energise(&mut self) {
         for p in &mut self.power {
             p.set_low();
         }
-        self.ok = [false; MAG_COUNT];
+        self.energised = false;
     }
 
     /// Current cycle count (of the first working triad; all are set together).
@@ -143,57 +187,37 @@ impl Mags {
         all
     }
 
-    /// Triggers one three-axis measurement on every active triad.
-    pub async fn start_all(&mut self) {
-        let active = self.active();
-        for (i, dev) in self.dev.iter_mut().enumerate() {
-            if active[i] && dev.start_single().await.is_err() {
-                self.fault[i] = true;
-                host_warn!("mag{}: poll write failed", i + 1);
-            }
-        }
-    }
-
-    /// Waits for every active triad's `DRDY`, then reads the three results.
+    /// One polled sample of the `wanted` triads, measured one after the other
+    /// ([`multiplex::measure_round`]): a triad only starts once the previous one has been read.
     ///
-    /// A triad that times out or fails its read returns `None` for this sample and is marked
-    /// faulty for the rest of the window.
-    pub async fn read_all(&mut self) -> [Option<Vec3>; MAG_COUNT] {
+    /// `before` is awaited ahead of each triad's start command and is where the caller does
+    /// whatever else needs a bus (accelerometers, motion gate); nothing may touch either SPI bus
+    /// from anywhere else while this future runs. The coils must be powered ([`Self::energise`]).
+    ///
+    /// A triad that fails to start, times out or fails its read returns `None` for this sample and
+    /// is marked faulty for the rest of the window.
+    pub async fn sample(
+        &mut self,
+        wanted: [bool; MAG_COUNT],
+        before: impl AsyncFnMut(usize),
+    ) -> [Option<Vec3>; MAG_COUNT] {
+        let mut active = self.active();
+        for (a, w) in active.iter_mut().zip(wanted) {
+            *a &= w;
+        }
+        let round = multiplex::measure_round(&mut self.dev, &mut self.drdy, active, before).await;
         let mut out = [None; MAG_COUNT];
-        // Wait for all data-ready lines concurrently (they finish within microseconds of each
-        // other when the cycle counts are equal).
-        let active = self.active();
-        let [d0, d1, d2] = &mut self.drdy;
-        let (r0, (r1, r2)) = join(
-            wait_drdy(active[0], d0),
-            join(wait_drdy(active[1], d1), wait_drdy(active[2], d2)),
-        )
-        .await;
-        let ready = [r0, r1, r2];
-        for i in 0..MAG_COUNT {
-            if !active[i] {
-                continue;
-            }
-            if !ready[i] {
-                host_warn!("mag{}: DRDY timeout", i + 1);
-                self.fault[i] = true;
-                continue;
-            }
-            match self.dev[i].read_measurement().await {
-                Ok(m) => out[i] = Some(Vec3::new(f64::from(m.x), f64::from(m.y), f64::from(m.z))),
-                Err(e) => {
-                    host_warn!("mag{}: read failed {:?}", i + 1, e);
+        for (i, r) in round.into_iter().enumerate() {
+            match r {
+                None => {}
+                Some(Ok(m)) => out[i] = Some(Vec3::new(f64::from(m.x), f64::from(m.y), f64::from(m.z))),
+                Some(Err(e)) => {
+                    host_warn!("mag{}: no sample, {:?}", i + 1, e);
                     self.fault[i] = true;
                 }
             }
         }
         out
-    }
-
-    /// One complete polled sample of all triads.
-    pub async fn sample(&mut self) -> [Option<Vec3>; MAG_COUNT] {
-        self.start_all().await;
-        self.read_all().await
     }
 }
 
@@ -373,9 +397,11 @@ impl Sensors {
         }
     }
 
-    /// Powers and probes everything; returns the `Info::sensors_ok` bit mask.
+    /// Powers and probes everything, then cuts the coil supplies again until the first acquisition
+    /// window; returns the `Info::sensors_ok` bit mask.
     pub async fn bring_up(&mut self, cycle_count: u16) -> u8 {
         let mags = self.mags.power_up(cycle_count).await;
+        self.mags.de_energise();
         let (accs, imu) = self.accels.init().await;
         let mut mask = 0;
         for (i, ok) in mags.iter().enumerate() {
@@ -402,12 +428,4 @@ impl Sensors {
             self.quiet.set_high();
         }
     }
-}
-
-/// Waits for one data-ready line (skipped for a faulty triad); `true` when it rose in time.
-async fn wait_drdy(ok: bool, drdy: &mut ExtiInput<'static, Async>) -> bool {
-    if !ok {
-        return false;
-    }
-    with_timeout(DRDY_TIMEOUT, drdy.wait_for_high()).await.is_ok()
 }
