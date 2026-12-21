@@ -6,7 +6,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use attinav_client::link::{Link, NullSink};
+use attinav_client::link::{Link, NullSink, Sink};
 use attinav_client::ota;
 use attinav_client::sim::{SimControl, open_simulator};
 use attinav_core::protocol::{
@@ -14,6 +14,25 @@ use attinav_core::protocol::{
 };
 
 const T: Duration = Duration::from_secs(5);
+
+/// Keeps every device frame the link hands to the frontend, as JSON text.
+#[derive(Default)]
+struct RecordingSink(Mutex<Vec<String>>);
+
+impl Sink for RecordingSink {
+    fn emit_json(&self, event: &str, payload: serde_json::Value) {
+        if event == "device:message" {
+            self.0.lock().unwrap().push(payload.to_string());
+        }
+    }
+}
+
+impl RecordingSink {
+    /// Frames whose JSON contains `needle`.
+    fn count(&self, needle: &str) -> usize {
+        self.0.lock().unwrap().iter().filter(|m| m.contains(needle)).count()
+    }
+}
 
 fn connect(ctl: SimControl) -> (Link, Arc<Mutex<SimControl>>) {
     let ctl = Arc::new(Mutex::new(ctl));
@@ -113,8 +132,15 @@ async fn shot_with_raw_returns_six_frames_and_matches_pose() {
 
 #[tokio::test]
 async fn busy_abort_and_stream() {
-    let (link, _) = connect(SimControl::default());
-    // A long shot (default 100 samples at CC 400 ≈ 1.4 s).
+    let sink = Arc::new(RecordingSink::default());
+    let ctl = Arc::new(Mutex::new(SimControl::default()));
+    let link = Link::start(
+        Arc::clone(&sink) as Arc<dyn Sink>,
+        open_simulator(Arc::clone(&ctl)),
+        "sim".into(),
+        true,
+    );
+    // A long shot (400 samples at CC 400, the three triads taking turns: about 16 s).
     let shot = link.request(
         &HostMessage::Shot(ShotRequest {
             flags: 0,
@@ -148,21 +174,47 @@ async fn busy_abort_and_stream() {
         "{shot:?}"
     );
 
-    // Streaming delivers unsolicited samples (seq 0, not collected by any request).
-    let rate = link
-        .ack(
-            &HostMessage::Stream(StreamRequest {
-                enable: true,
-                rate_hz: 50,
-                sensors: stream_sensors::ALL,
-            }),
-            T,
-        )
-        .await
-        .unwrap();
-    assert_eq!(rate, 50);
+    // As on the device, an aborted shot still closes with `ShotFinished`.
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(sink.count("ShotStarted"), 1);
+    assert_eq!(sink.count("ShotFinished"), 1);
+
+    // Streaming delivers unsolicited samples (seq 0, not collected by any request). Without a
+    // triad in the selection the requested rate is kept.
+    let stream = |rate_hz, sensors| {
+        HostMessage::Stream(StreamRequest {
+            enable: true,
+            rate_hz,
+            sensors,
+        })
+    };
+    let no_mag = stream_sensors::ACC1 | stream_sensors::IMU_GYRO | stream_sensors::TEMPS;
+    assert_eq!(link.ack(&stream(50, no_mag), T).await.unwrap(), 50);
+    // With triads the firmware holds the rate to 90 % of what they can do taking turns: at the
+    // default cycle count 400, 73.3 Hz for one triad, a third of that for three (22 Hz less
+    // rounding).
+    let rate = link.ack(&stream(50, stream_sensors::ALL), T).await.unwrap();
+    assert!((21..=22).contains(&rate), "{rate}");
+    let rate = link.ack(&stream(500, stream_sensors::MAG2), T).await.unwrap();
+    assert!((65..=66).contains(&rate), "{rate}");
     tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(sink.count("\"Sample\"") > 0);
+
+    // Stopping a running stream is announced, by `Stream { enable: false }` as by `Abort`;
+    // stopping when nothing runs is not.
+    let stop = HostMessage::Stream(StreamRequest {
+        enable: false,
+        rate_hz: 0,
+        sensors: 0,
+    });
+    link.ack(&stop, T).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(sink.count("StreamStopped"), 1);
+    link.ack(&stop, T).await.unwrap();
+    link.ack(&stream(50, no_mag), T).await.unwrap();
     link.ack(&HostMessage::Abort, T).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(sink.count("StreamStopped"), 2);
 }
 
 #[tokio::test]

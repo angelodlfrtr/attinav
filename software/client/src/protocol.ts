@@ -156,12 +156,16 @@ export interface ShotResult {
   acc_spread_deg: number;
   azimuth_sigma_deg: number;
   inclination_sigma_deg: number;
+  /** Largest excursion of the gyro rate from its mean over the window, °/s (not the raw rate). */
   gyro_peak_dps: number | null;
+  /** Temperatures used for the lookup; 20.0 stands in for a coil thermometer that gave nothing. */
   mag_temp_c: (number | null)[];
+  /** Same; 25.0 stands in for an accelerometer that gave nothing. */
   acc_temp_c: (number | null)[];
   calibration_id: number;
   mag_samples: number;
   acc_samples: number;
+  /** Acquisition window, ms; holds at 65 535 for a longer shot. */
   duration_ms: number;
 }
 
@@ -410,10 +414,24 @@ export const BOOT_STATES: Record<number, string> = {
 export const CAL_GROUPS = 14;
 export const CAL_ROLLS = 4;
 
-/** Rough wall-clock duration of a shot, ms (see PROTOCOL.md, `ShotRequest`). */
+/** Triads the firmware measures one after the other in each round of a shot. */
+export const SHOT_TRIADS = 3;
+/** Settle time the firmware waits after powering the coils, ms. */
+const AVDD_SETTLE_MS = 20;
+
+/**
+ * Rough wall-clock duration of a shot, ms (see PROTOCOL.md, `ShotRequest`), as the firmware
+ * sequences it: the coil supply settle time overlapping the `QUIET` lead, one discarded round,
+ * then `magSamples` rounds in which the three triads integrate one at a time. Same formula as the
+ * simulator (`shot_duration` in `sim.rs`), except that the lead is always counted here while the
+ * device drops it when `QUIET` is disabled: this is an upper estimate, which is the safe side for
+ * a timeout. The integration time comes from the RM3100 datasheet rate, nothing here has been
+ * measured on hardware.
+ */
 export function shotDurationMs(magSamples: number, cycleCount: number, quietLeadMs: number): number {
-  const rateHz = 88_000 / 3 / Math.max(1, cycleCount);
-  return (magSamples / rateHz) * 1000 + quietLeadMs;
+  const triadRateHz = 88_000 / 3 / Math.max(1, cycleCount);
+  const roundMs = (SHOT_TRIADS / triadRateHz) * 1000;
+  return (magSamples + 1) * roundMs + Math.max(quietLeadMs, AVDD_SETTLE_MS);
 }
 
 export function describeMessage(m: DeviceMessage): string {

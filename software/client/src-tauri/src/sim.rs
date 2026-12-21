@@ -48,7 +48,8 @@ pub struct SimControl {
     pub mag_noise_counts: f64,
     /// Per-sample accelerometer noise, raw counts.
     pub acc_noise_counts: f64,
-    /// Simulated gyro peak during a shot, °/s.
+    /// Simulated gyro peak during a shot, °/s (excursion from the window mean, as the firmware
+    /// reports it).
     pub motion_dps: f64,
     /// Ambient temperature, °C (coils and dies follow it with small offsets).
     pub temp_c: f64,
@@ -366,11 +367,20 @@ impl Simulator {
             }
             HostMessage::Stream(r) => {
                 if !r.enable {
-                    self.stream = None;
-                    return vec![Self::ack(seq, kind, Status::Ok, 0)];
+                    let mut out = Vec::new();
+                    if self.stream.take().is_some() {
+                        out.push(Self::event(EventKind::StreamStopped, 0));
+                    }
+                    out.push(Self::ack(seq, kind, Status::Ok, 0));
+                    return out;
                 }
-                let rate = r.rate_hz.clamp(1, 500);
+                // The device clamps with the cycle count last programmed, which a shot with an
+                // override leaves in place; the simulator has no such state and uses the configured
+                // one.
+                let rate = stream_rate(r.rate_hz, r.sensors, self.config.mag_cycle_count);
                 let period = Duration::from_micros(1_000_000 / u64::from(rate));
+                // Kept with the effective rate: the once-a-second `Temps` cadence counts ticks.
+                let r = StreamRequest { rate_hz: rate, ..r };
                 self.stream = Some((r, period, Instant::now() + period, 0));
                 vec![Self::ack(seq, kind, Status::Ok, rate)]
             }
@@ -685,7 +695,10 @@ impl Simulator {
             BusyKind::Shot(r) => {
                 let shot_id = self.shot_id;
                 if busy.aborted {
-                    return vec![Self::ack(busy.seq, host_kind::SHOT, Status::Aborted, shot_id)];
+                    return vec![
+                        Self::ack(busy.seq, host_kind::SHOT, Status::Aborted, shot_id),
+                        Self::event(EventKind::ShotFinished, u32::from(shot_id)),
+                    ];
                 }
                 let mag_samples = if r.mag_samples == 0 {
                     self.config.mag_samples
@@ -722,7 +735,7 @@ impl Simulator {
                     calibration_id: self.cal.id,
                     mag_samples: input.mag.iter().map(|s| s.count).max().unwrap_or(0) as u16,
                     acc_samples: input.acc.iter().map(|s| s.count).max().unwrap_or(0) as u16,
-                    duration_ms: duration.as_millis() as u16,
+                    duration_ms: protocol::saturate_u16(duration.as_millis() as u64),
                 };
                 let mut out = vec![(busy.seq, DeviceMessage::ShotResult(result))];
                 if r.flags & shot_flags::WANT_RAW != 0 {
@@ -892,7 +905,7 @@ impl Simulator {
                 ));
             }
         }
-        if req.sensors & stream_sensors::TEMPS != 0 && tick.is_multiple_of(u32::from(req.rate_hz.clamp(1, 500))) {
+        if req.sensors & stream_sensors::TEMPS != 0 && tick.is_multiple_of(u32::from(req.rate_hz.max(1))) {
             let mut mag_temp_c = [f32::NAN; MAG_COUNT];
             for (k, t) in mag_temp_c.iter_mut().enumerate() {
                 if ctl.sensors_ok & (1 << k) != 0 {
@@ -932,6 +945,19 @@ const fn can_shoot(sensors_ok: u8) -> bool {
 
 /// Triads the firmware measures one after the other in each round.
 const TRIADS: f64 = 3.0;
+
+/// Effective stream rate, as the firmware computes it (`set_stream`): 1 to 500 Hz, and when triads
+/// are selected no faster than 90 % of the rate at which they can take turns at this cycle count.
+fn stream_rate(requested_hz: u16, sensors: u8, cycle_count: u16) -> u16 {
+    let rate = requested_hz.clamp(1, 500);
+    let mag = stream_sensors::MAG1 | stream_sensors::MAG2 | stream_sensors::MAG3;
+    let triads = (sensors & mag).count_ones();
+    if triads == 0 {
+        return rate;
+    }
+    let max_hz = 88_000.0 / 3.0 / f32::from(cycle_count.max(1)) / triads as f32 * 0.9;
+    rate.min((max_hz as u16).max(1))
+}
 
 /// Settle time the firmware waits after closing the AVDD switches of the triads.
 const AVDD_SETTLE_S: f64 = 0.020;

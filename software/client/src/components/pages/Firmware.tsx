@@ -29,7 +29,7 @@ export function Firmware() {
     dispatch(updateStarted());
     try {
       await api.firmwareUpdate(fw.path, fw.version);
-      dispatch(updateFinished("device accepted the image and is resetting; reconnect in a few seconds and check the version"));
+      dispatch(updateFinished("device accepted the image and is resetting; reconnect in about ten seconds (the swap takes about seven) and check the version"));
       dispatch(toast({ level: "success", text: "firmware update accepted" }));
     } catch (e) {
       const msg = toError(e).message;

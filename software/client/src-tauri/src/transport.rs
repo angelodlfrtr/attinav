@@ -113,8 +113,13 @@ pub fn list_ports() -> Result<Vec<PortInfo>> {
 /// Opens a serial port and runs it on two worker threads (blocking reader, blocking writer).
 ///
 /// `baud` is ignored by a USB CDC port and must match `DeviceConfig::uart_baud` for the UART.
+///
+/// DTR is asserted on open: the firmware takes it as "a host has the port open" and drops every
+/// frame for the USB link until it is set. `serialport` leaves DTR as the operating system has it
+/// unless told otherwise (set by Linux on open, not by Windows), so the request is explicit.
 pub fn open_serial(path: &str, baud: u32) -> Result<Transport> {
     let port = serialport::new(path, baud)
+        .dtr_on_open(true)
         .timeout(Duration::from_millis(100))
         .open()
         .map_err(|e| ClientError::Serial(format!("{path}: {e}")))?;

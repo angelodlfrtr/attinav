@@ -173,7 +173,8 @@ pub async fn link_status(state: State<'_, AppState>) -> Result<LinkStatus> {
 /// Sends one request and returns every frame of its reply (see `PROTOCOL.md`, section 3).
 ///
 /// `timeout_ms` defaults to 3 s; shots and solves need more (the frontend knows the configured
-/// sample count and cycle count).
+/// sample count and cycle count). The ceiling is one hour: the longest shot the firmware accepts,
+/// 4000 samples at cycle count 4000 with the three triads taking turns, lasts about 27 minutes.
 #[tauri::command]
 pub async fn request(
     state: State<'_, AppState>,
@@ -181,7 +182,7 @@ pub async fn request(
     timeout_ms: Option<u64>,
 ) -> Result<Vec<DeviceMessage>> {
     let link = state.link().await?;
-    let timeout = Duration::from_millis(timeout_ms.unwrap_or(3000).clamp(100, 600_000));
+    let timeout = Duration::from_millis(timeout_ms.unwrap_or(3000).clamp(100, 3_600_000));
     link.request(&message, timeout).await
 }
 

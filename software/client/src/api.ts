@@ -4,6 +4,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { SHOT_TRIADS, shotDurationMs } from "./protocol";
 import type { DeviceConfig, DeviceKind, DeviceMessage, Extract, HostMessage } from "./protocol";
 
 export interface PortInfo {
@@ -191,10 +192,18 @@ export function onFwProgress(cb: (e: FwProgress) => void): Promise<UnlistenFn> {
   });
 }
 
-/** Timeout generous enough for a shot with the given parameters. */
+/**
+ * Timeout generous enough for a shot with the given parameters: the expected duration
+ * (`shotDurationMs`, three triads integrating in turn) plus what that estimate leaves out. Between
+ * two integrations the firmware reads the accelerometers and the IMU and exchanges two SPI
+ * transactions with the triad, which is allowed 2 ms per measurement here and matters at low cycle
+ * counts; half of the estimate again covers an integration slower than the datasheet rate; the
+ * fixed 4 s covers one data-ready timeout per dead triad (600 ms each) and the reply.
+ */
 export function shotTimeout(magSamples: number, cycleCount: number, config: DeviceConfig): number {
   const samples = magSamples === 0 ? config.mag_samples : magSamples;
   const cc = cycleCount === 0 ? config.mag_cycle_count : cycleCount;
-  const rateHz = 88_000 / 3 / Math.max(1, cc);
-  return Math.ceil((samples / rateHz) * 1000 + config.quiet_lead_ms + 4000);
+  const expected = shotDurationMs(samples, cc, config.quiet_lead_ms);
+  const overhead = (samples + 1) * SHOT_TRIADS * 2;
+  return Math.ceil(expected * 1.5 + overhead + 4000);
 }
