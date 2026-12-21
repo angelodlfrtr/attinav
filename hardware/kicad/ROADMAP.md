@@ -932,14 +932,14 @@ placement later.
         asks (SLVSDW8B: "Connect capacitor from this pin to VIN"), and QOD (pin 5) is tied
         to VOUT (pin 6), which TI allows in order to use the internal discharge
         resistance: `AVDD_SW` is now actively discharged when the firmware cuts a triad.
-        Side effect: ERC reports "Pins of type Open collector and Power output are
-        connected" on U1, U3 and U5, because the stock symbol
-        `Power_Management:TPS22917DBV` types QOD as open collector. The connection is the
-        one TI describes. The project symbol `attinav:TPS22917DBV_QOD` (same pin
-        positions, QOD passive) is in `components/attinav/attinav.kicad_sym`; swapping it
-        in with eeschema's "Change Symbols" clears the three errors. Not done yet: the
-        tool cannot replace a symbol on a sheet instantiated three times without
-        reshuffling the references. Then
+        Side effect: with the stock symbol `Power_Management:TPS22917DBV`, which types
+        QOD as open collector, ERC reported "Pins of type Open collector and Power output
+        are connected" on U1, U3 and U5. The connection is the one TI describes, so U1,
+        U3 and U5 now use the project symbol `attinav:TPS22917DBV_QOD` (same pin
+        positions, QOD passive, in `components/attinav/attinav.kicad_sym`), placed by
+        hand in eeschema on 2026-12-21 with the same references, footprint and BOM
+        fields; the footprints were re-linked by reference. Netlist and board copper
+        are unchanged by the swap, and the three errors are gone. Then
         1 µF + 100 nF on AVDD, **PT1000 (0603) + 10 kΩ 0.1 % divider → sheet pin `TEMP`**.
         Sheet pins: `SCLK MOSI MISO SSN DRDY AVDD_EN TEMP`. Root nets: `SPI_SCLK/MOSI/MISO`
         shared, `CS_MAGn DRDY_MAGn AVDD_ENn TEMP_MAGn` per instance (dangling until the MCU
@@ -1226,13 +1226,11 @@ before fabrication. No board has been built.
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
-- [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 9 design-rule
+- [x] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 9 design-rule
       warnings and no schematic-parity warning (BOM fields pushed to the
-      footprints the same day, see the Phase 5 status). **ERC: 3 errors, 2 warnings.** The errors are
-      QOD tied to VOUT on U1, U3 and U5, a pin type in the stock symbol and not a wiring
-      fault; they go when `attinav:TPS22917DBV_QOD` is swapped in (Phase 4, mag sheet).
-      The warnings are U10 pin 9 and U9 pin 57 (PB5), both bidirectional pins tied to
-      GND against the `PWR_FLAG`, accepted. Open until the symbol is swapped
+      footprints the same day, see the Phase 5 status). **ERC: 0 errors, 2 warnings.** The
+      warnings are U10 pin 9 and U9 pin 57 (PB5), both bidirectional pins tied to GND
+      against the `PWR_FLAG`, accepted
 - [ ] **Independent layout review and sign-off** — not done. The hand routing has been
       checked by DRC, not by a second reader
 - [x] Hide the reference texts visible on F.SilkS that are not meant to show — all

@@ -6,10 +6,10 @@ Design review, error budget and Rev B architecture for the Attinav AHRS module.
 station measurement — azimuth + inclination — not dynamic attitude tracking.
 This distinction drives almost every decision below.
 
-**Status (2026-12-20):** Rev A reviewed 2026-09-20; three functional bugs found (see
+**Status (2026-12-21):** Rev A reviewed 2026-09-20; three functional bugs found (see
 [Rev A defects](#rev-a-defects)). Rev B is drawn: the schematic is complete and the board is
-placed and fully routed by hand (KiCad DRC: 0 errors, 0 unconnected items; ERC: 3 errors
-that come from a symbol pin type, see ROADMAP Phase 6). The layout has
+placed and fully routed by hand (KiCad DRC: 0 errors, 0 unconnected items; ERC: 0 errors,
+2 accepted warnings, see ROADMAP Phase 6). The layout has
 not been independently signed off, and no Rev B board has been built or powered. Every
 figure in the error budget below is a datasheet value or an allocation; none is measured.
 The plan and the as-built state are in [ROADMAP.md](ROADMAP.md).
