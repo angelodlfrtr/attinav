@@ -285,6 +285,13 @@ impl Accels {
     }
 
     /// Reads both accelerometers: raw counts and die temperature (°C).
+    ///
+    /// The SCA3300's own axes are a left-handed set: seen from the lid with pin 1 top left, +X
+    /// runs from the pin 1-6 side to the pin 7-12 side, +Y from pin 1 to pin 6 and +Z out of the
+    /// lid (Murata Doc 3165 Rev 3, Figure 8 and Table 9). The solver only accepts right-handed
+    /// triads, so Z is negated here. For U13 the result is the body frame itself (X forward,
+    /// Y right, Z down). To confirm on the first board: flat and lid up, the chip's own Z reads
+    /// +1 g, so the Z returned here reads -1 g.
     pub async fn read(&mut self) -> [Option<(Vec3, f32)>; ACC_COUNT] {
         let mut out = [None; ACC_COUNT];
         for i in 0..ACC_COUNT {
@@ -294,7 +301,7 @@ impl Accels {
             match self.acc[i].read().await {
                 Ok(s) => {
                     out[i] = Some((
-                        Vec3::new(f64::from(s.x), f64::from(s.y), f64::from(s.z)),
+                        Vec3::new(f64::from(s.x), f64::from(s.y), -f64::from(s.z)),
                         sca3300::temp_celsius(s.temp),
                     ));
                 }
@@ -345,8 +352,9 @@ impl Temps {
     /// Takes the configured ADC and the three divider pins.
     pub fn new(adc: Adc<'static, ADC1>, pins: [AnyAdcChannel<'static, ADC1>; MAG_COUNT]) -> Self {
         let vref = adc.enable_vrefint();
-        // SAFETY: fixed system-memory address of the factory VREFINT calibration (RM0456).
-        let vrefint_cal = unsafe { core::ptr::read_volatile(VREFINT_CAL_ADDR as *const u16) };
+        // SAFETY: fixed system-memory address of the factory VREFINT calibration (RM0456). The
+        // address is odd, so the two bytes are read without an alignment requirement.
+        let vrefint_cal = unsafe { core::ptr::read_unaligned(VREFINT_CAL_ADDR as *const u16) };
         Self {
             adc,
             pins,
