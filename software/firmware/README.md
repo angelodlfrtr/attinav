@@ -186,13 +186,19 @@ shot path allocates or panics on bad input; the only panics left are `StaticCell
 
 Builds, lints and tests clean (2026-12-21). Not yet run on hardware: no Rev B board has been
 built. Things to verify on the first board, in order: USB enumeration and defmt output,
-sensor identity bits in `Info.sensors_ok`, the `REVID` each triad reports (the firmware logs a
-warning when it is not `0x22`; PNI's manual, Doc 1017252 section 5.6.3, names the register and
-gives no value, so the driver only refuses `0x00` and `0xFF`, a dead bus — note the value read),
+sensor identity bits in `Info.sensors_ok` (for a triad the bit means that the cycle count
+written at power-up read back unchanged, which is what proves a MagI2C answers on that chip
+select; a read-back that differs is logged and leaves the bit clear), the `REVID` each
+triad reports (logged only: a warning when it is not `0x22`; PNI's manual, Doc 1017252 section
+5.6.3, names the register and gives no value, so the driver only refuses `0x00` and `0xFF`, a
+dead bus — note the value read),
 that both SCA3300 really are in the selected mode (read the mode back, or check the scale
 against 1 g: the driver now waits 5 ms after the software reset where it waited 1 ms; Murata
 asks for at least 3 ms, Doc 3165 Rev 3 Table 11 step 3, and a part that missed the mode command
-stays in mode 1 with a passing status), Pt1000 readings against a thermometer, the raw sign of
+stays in mode 1 with a passing status), Pt1000 readings against a thermometer (expect an offset
+that is constant for a board, not agreement: the divider is fed from `+3V3` and computed with its
+nominal value, and a supply 1 % off nominal moves the result by about 1.1 % of the resistance,
+11 Ω or close to 3 °C; `attinav-core/src/pt1000.rs`), the raw sign of
 every magnetometer axis on every triad (nose north and level: X > 0, Y ≈ 0, Z > 0; the full table
 and what each failure means are in `hardware/kicad/README.md`, "Magnetometer coil polarity" — do
 this before any calibration, which would silently absorb two inverted axes), the sign of the

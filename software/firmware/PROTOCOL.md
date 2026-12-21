@@ -362,10 +362,15 @@ both accelerometers is about −1 g. The IMU accelerometer (tag 6) is not change
 | offset | size | field        |                                                    |
 |-------:|-----:|--------------|----------------------------------------------------|
 |      0 |    4 | `t_ms`       |                                                    |
-|      4 |   12 | `mag_temp_c` | 3 × `f32`, NaN when the Pt1000 divider reads open or shorted |
+|      4 |   12 | `mag_temp_c` | 3 × `f32`, NaN when the Pt1000 divider reads open or shorted; carries a per-board offset, see below |
 |     16 |    8 | `acc_temp_c` | 2 × `f32`, NaN when the accelerometer failed       |
 |     24 |    4 | `imu_temp_c` | `f32`, NaN when the IMU failed                     |
 |     28 |    2 | `vdda_mv`    | analogue supply measured through VREFINT           |
+
+`mag_temp_c`, here and in every other message, is not an absolute temperature: the Pt1000
+divider is fed from `+3V3`, which the firmware takes at its nominal value, and a supply 1 % off
+nominal moves the reading by close to 3 °C. The offset is constant for a given board, and the
+gain-tempco model is fitted against this same reading.
 
 ### `CalShotReport` (86 bytes)
 

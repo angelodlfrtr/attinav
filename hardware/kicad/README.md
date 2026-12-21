@@ -537,7 +537,10 @@ section 5.1 and Figure 6), and the part measures 7.60 ± 0.1 mm over the lead ti
 found it. The pad centres are now at ±3.445 mm (6.89 mm centre to centre, 7.87 mm over the
 outer edges); U13 and U14 were refreshed from the library and short track segments
 extend the existing stubs to the moved pads. The footprint had passed the checks listed
-in ROADMAP Phase 3, none of which compared it with the part.
+in ROADMAP Phase 3, none of which compared it with the part. A fourth review the same
+day compared every footprint on the board with its package drawing and found no other
+dimension error (list in ROADMAP Phase 3); the check with the parts in hand is still
+owed.
 
 Two things to watch at bring-up. Neither is solved, and neither has been measured:
 

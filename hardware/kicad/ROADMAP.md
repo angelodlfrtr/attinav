@@ -503,7 +503,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 259 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 258 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -658,8 +658,12 @@ Pt1000; these resistors are closer to the coils than any capacitor.
 - **TVS D6, D8:** the Vishay SMF5V0A, not the Littelfuse SMF5.0A. Both have the same
   voltages, but Vishay specifies 5 µA maximum leakage at 5 V (Doc 86330 Rev 1.1) where
   Littelfuse specifies 400 µA. The schematic carries `SMF5V0A-E3-08` with a link to
-  Vishay document 85881; the figures quoted here were read in Doc 86330, the `-M` series,
-  so check the ordering code against the document at order time.
+  Vishay document 85881; the figures quoted here were read in Doc 86330 Rev 1.1, the
+  `-M` series, and the `D_SMF` footprint was compared with the package drawing of that
+  same document on 2026-12-21. The part ordered is the `-E3` series: the package is the
+  same DO-219AB, but the electrical table has to be read in the `-E3` document when the
+  open risk "A 5 V surge can exceed the LDO's input rating" is decided, and the ordering
+  code checked against it at order time.
   **For the assembler:** the TVS symbol names its pins A1 and A2, not A and K, so nothing
   in the schematic says which end is the cathode. Pin 1 (A1) is on the 5 V input and
   pin 2 (A2) on ground, and pad 1 of the `D_SMF` footprint is the cathode end. Check the
@@ -671,6 +675,21 @@ Pt1000; these resistors are closer to the coils than any capacitor.
 - The `Datasheet` field of TH1–TH3 points at a Heraeus TO-92 document, not at the IST
   flip chip. Left as it is until the Pt1000 is finally chosen.
 - R41 (4.7 kΩ, UNI-ROYAL 0402WGF4701TCE) has no LCSC number yet.
+- **Debug cable for J1: order the Tag-Connect TC2030-CTX-NL.** The footprint on the board
+  is the stock `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical` (pads only, no
+  part), but the pads are wired 1 `+3V3`, 2 `SWDIO`, 3 `NRST`, 4 `SWCLK`, 5 `GND`, 6 `SWO`
+  (netlist, 2026-12-21), which is the pinout of the TC2030-CTX-NL cable (6 pads to a
+  10-pin Cortex debug plug); the symbol's `Datasheet` field already points at the
+  TC2030-CTX document. The plain TC2030-IDC-NL cable has the same footprint and another
+  pin assignment at its far end, and needs an adapter.
+- **FFC cable for J4: same-side or opposite-side contacts not decided.** The fourth
+  review (2026-12-21) read Molex sales drawing 2005281000-SD rev C, sheet 4, section
+  B-B: both contact points are on the lower beam and point up, so the part is bottom
+  contact (the cable's conductors face the board), and the cable enters from the actuator
+  side, opposite the solder tails. The drawing carries no pin-1 mark: the board's pad
+  numbering defines pin 1. Which cable type the carrier needs depends on the connector at
+  the other end and on that numbering; check it on the physical part before ordering the
+  cable. See Phase 4, `interface.kicad_sch`.
 - **C59 is a 0603 since 2026-12-21.** It decouples the SCH16T's 3.3 V pin 17, where Murata
   asks for 0.7 µF minimum (1 µF nominal, 1.3 µF maximum; Doc 11624 Rev 3, Table 81). The
   1 µF 0402 X7R 10 V first chosen (GRM155Z71A105KE01D) loses 27.8 % at 3.3 V in Murata's
@@ -787,9 +806,35 @@ Figure 10 against Doc 2702 Rev 5 (section 5.1, Figure 6: lead 0.50 × 0.78, land
 0.61 × 0.98, 0.06 inward and 0.14 outward of the lead) and Figure 9 (7.60 ± 0.1 over the
 lead tips). Pad centres are now at ±3.445 mm. U13 and U14 were refreshed from the
 library and 21 short track segments extend the existing stubs to the moved pads (the old
-stub no longer reached U13 pad 7, `ACC_MOSI`). The other project footprints have had the
-same three checks and no more; the physical-part check at the end of this phase is the
-one that counts. Courtyards came
+stub no longer reached U13 pad 7, `ACC_MOSI`).
+
+**Compared with the package drawings, 2026-12-21.** After that error the fourth review,
+a pass independent of the people and scripts that drew the footprints, compared every
+footprint on the board numerically with the drawing of its part, and found no
+dimension error:
+
+| Footprint | Compared with |
+|---|---|
+| `attinav:Murata_SCA3300-D01` (U13, U14) | Murata Doc 3165 Rev 3, Figure 10, and Doc 2702 Rev 5 |
+| `attinav:Murata_SCH16T_SOIC-24` (U11) | Murata Doc 11624 Rev 3 (the K01 drawing) |
+| `attinav:PNI_MagI2C_MLF-28_4x4mm_P0.4mm_NoEP`, `PNI_Sen-XY-f`, `PNI_Sen-Z-f` | PNI Doc 1017252 |
+| `LGA-14_3x2.5mm_P0.5mm` (ICM-42688-P, U10) | TDK DS-000347 Rev 1.6 |
+| `LQFP-64_10x10mm_P0.5mm` (U9) | ST DS13737 Rev 10 |
+| `SOT-23-6` (TPS22917 U1, U3, U5; USBLC6-2) | TI SLVSDW8B; ST DS4260 Rev 7 |
+| `SOT-23-5` (TPS7A20, U8) | TI SBVS338H |
+| `D_SOD-123F` (PMEG2010AEH) | Nexperia data sheet of 8 October 2024 |
+| `D_SMF` (D6, D8) | Vishay Doc 86330 Rev 1.1 (`-M` series; the part ordered is `-E3`, same DO-219AB package) |
+| `Molex_200528-0080` (J4) | Molex sales drawing 2005281000-SD rev C |
+| `JST_SH_SM04B-SRSS-TB` | JST drawing of the part |
+| `Tag-Connect_TC2030-IDC-NL` (J1) | Tag-Connect TC2030 drawing |
+
+Not compared: the LED land (`LED_0603`, KT-0603YG), the chip passives (stock KiCad 0402,
+0603 and 0805 lands) and the Pt1000 land, which is already an open item (Sourcing). One
+difference was noted and left: the solder-mask expansion is 0 on the board
+(`pad_to_mask_clearance 0`, no pad carries its own margin), where PNI draws 0.125 mm per
+side around the coil lands; the fabricator's default expansion applies. This comparison
+is with drawings. The check with the parts in hand, at the end of this phase, is still
+owed. Courtyards came
 out pad-derived from `create_footprint` (SCA3300 was **1.5 mm short per side**) and were
 corrected to body-or-pads + 0.25. Known cosmetic: silk boxes on Sen-Z-f / SCA3300 follow
 the pad envelope, not the body; MagI2C symbol side pins read bottom-up.
@@ -859,12 +904,18 @@ placement later.
         right-angle, bottom contact, 8 circuits; LCSC C6074066), footprint
         `Connector_FFC-FPC:Molex_200528-0080_1x08-1MP_P1.00mm_Horizontal`. As placed
         (2026-12-20) the contact tails are inboard (pads 1–8 at y = 142.34) and the body
-        runs to y = 147.44, 2.56 mm from the rear edge, so the cable leaves rearward. **The
-        actuator type is not settled in this repository:** the KiCad library describes the
-        footprint as "Easy-On BackFlip", a note written here on 2026-12-20 called the part
-        front flip, and the schematic field only says "flip lock". Read it off the Molex
-        drawing before the cable and the housing are designed; the placement does not
-        depend on it. Pinout `GND 5V GND TX RX EN QUIET GND`, hold-downs to
+        runs to y = 147.44, 2.56 mm from the rear edge, so the cable leaves rearward. **Read
+        from the Molex drawing on 2026-12-21** (sales drawing 2005281000-SD rev C, sheet 4,
+        section B-B, fourth review): both contact points are on the lower beam and point
+        up, which confirms bottom contact, and the cable enters from the actuator side,
+        opposite the solder tails. The drawing has no pin-1 mark, so the board's pad
+        numbering defines pin 1. The words used for the actuator differ (the KiCad library
+        describes the footprint as "Easy-On BackFlip", a note written here on 2026-12-20
+        called the part front flip, the schematic field says "flip lock"); the drawing's
+        section is what counts. **Still open:** whether the carrier cable is a same-side or
+        an opposite-side type, to be checked on the physical part before the cable is
+        ordered (Sourcing, "To fix at order time"). The placement does not depend on it.
+        Pinout `GND 5V GND TX RX EN QUIET GND`, hold-downs to
         GND. 100 Ω series on TX, RX, EN and QUIET; test pads on the connector side of every
         signal and 5 V. TX/RX are named from this module's side.
   - [x] **`mag.kicad_sch` — RM3100 triad**, instanced as `MAG1..3` on the root. Per instance:
@@ -932,7 +983,7 @@ placement later.
       | Carrier UART (LPUART1, wake-capable) | PA2 TX, PA3 RX | `UART_TX`, `UART_RX` |
       | `QUIET` (open-drain out) | PA15 | `QUIET` |
       | USB FS device | PA11 DM, PA12 DP | via USBLC6-2SC6 to the JST SH header |
-      | SWD + SWO (Tag-Connect TC2030-NL pads, no connector body) | PA13, PA14, PB3, NRST | — |
+      | SWD + SWO (Tag-Connect TC2030-NL pads, no connector body; wired for the TC2030-CTX-NL cable, see Sourcing) | PA13, PA14, PB3, NRST | — |
       | BOOT0 (10 k pull-down, jumper to +3V3 = DFU) | PH3 | — |
       | Status LED | PA0 | — |
       | Spare on test pads (ADC-capable) | PA1, PA4 | `TP_PA1`, `TP_PA4` |
@@ -1087,8 +1138,19 @@ to `+3V3` and QOD tied to VOUT: C1, C7, C13, U1, U3 and U5 were deleted and re-c
 from the schematic at the same positions (the board update refuses to re-net a pad on a
 routed net), and each CT capacitor now has a `+3V3` via 0.67 mm west of its pad 1, where
 the GND via was. `FFC_QUIET` and `FFC_EN` were routed away from H2. Then the SCA3300 land
-pattern was corrected (Phase 3) and C59 became a 0603. The board file now
-holds 150 footprints, 1541 track segments and 259 vias, signals on F.Cu and B.Cu only.
+pattern was corrected (Phase 3) and C59 became a 0603. The fourth review then found
+three vias inside solder-paste pads, where the hole draws solder away from the joint, and
+they were taken out the same day: the `+3V3` via of C59 pad 2 is now at (135.1, 134.3),
+0.575 mm south of the pad edge; C59 pad 1 has no via of its own any more and reaches
+ground on F.Cu through C60's via at (133.5, 131.35), keeping its direct F.Cu track to
+U11 pin 16; the ground via of U13 pad 11 moved to (127.5, 106.5), 0.705 mm from the pad.
+Three via rings, not holes, still touch a pad of their own net and are accepted: at R39
+pad 1 (`+3V3`, 0.13 mm of overlap), R39 pad 2 (`CS_MAG3`, 0.02 mm) and R37 pad 2
+(`CS_MAG1`, 0.03 mm). These vias are tented and cannot move, boxed in on B.Cu by
+`DRDY_MAG3`, the CT track, `AVDD_EN1` and `CS_MAG3`. No via hole lies inside a paste pad
+any more (own parsing of the board file, every via against every SMD pad). The board
+file now
+holds 150 footprints, 1543 track segments and 258 vias, signals on F.Cu and B.Cu only.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
 0 errors, 0 unconnected items, 51 design-rule warnings (29 silkscreen over copper, 18
 silkscreen overlap, 1 silkscreen to board edge, 3 footprints that differ from their
@@ -1129,6 +1191,11 @@ before fabrication. No board has been built.
       checked by DRC, not by a second reader
 - [ ] Hide the reference texts visible on F.SilkS that are not meant to show (eighteen
       are visible: C1, C7, C13, C56–C60, U1, U3, U5, U11, J1, R37–R41) — cosmetic
+- [ ] Put U13 back on the library symbol. In `accel.kicad_sch` U13 uses a detached copy
+      embedded in the sheet (`lib_name "SCA3300-D01_1"`, with `lib_id
+      "attinav:SCA3300-D01"`), while U14 uses the library symbol itself. The pins are
+      identical today; a later edit of the library symbol would reach U14 and not U13 —
+      schematic hygiene, no effect on the netlist
 - [ ] **Fabrication order: vias under U2, U4 and U6 filled and capped, solder mask over
       them** — see [Manufacturing](#vias-under-the-magi2c-die-pad--fabrication-requirement)
 - [ ] Decide the open sourcing items (capacitors, resistors and load switches with nickel
@@ -1182,7 +1249,7 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 | **Absolute sign of the magnetometer axes not settled by PNI's documents** | A wrong sign on all three axes: the solver refuses the triads, or the azimuth is 180° out | Handedness is fixed by the layout (Y coils corrected 2026-12-20). Sign check on the first board before any calibration (README, "Magnetometer coil polarity"); if all three axes are inverted the fix is a sign in firmware |
 | **SPI contention in the ROM bootloader** | U13 selected while the MCU drives MISO, if the bootloader's SPI2 slave drives it | R41 pulls `CS_ACC1` up. `CS_ACC2` and `CS_GYRO` rely on internal pull-ups; the gyro is out of reset until the firmware runs. Probable, not proven; watch the supply current in DFU mode at bring-up |
 | **Vias under the MagI2C die pad** (U2, U4, U6) | A `+3V3` or `CS_MAGn` via ring touching the exposed die pad: a triad that does not answer, or a `+3V3` fault | Layout kept, by decision. The fabrication order must ask for these vias filled and capped with solder mask over them; check the fab's confirmation, and look for it first if a triad is dead at bring-up |
-| **A project footprint that does not match its part** | Open joints or a respin | The SCA3300 land pattern was wrong until 2026-12-21 and had passed every check then listed. The other project footprints have had no better check: compare each with the maker's drawing and with the parts in hand before ordering (Phase 3) |
+| **A project footprint that does not match its part** | Open joints or a respin | The SCA3300 land pattern was wrong until 2026-12-21 and had passed every check then listed. On 2026-12-21 every footprint on the board except the LED, the chip passives and the Pt1000 was compared with its package drawing by an independent pass and matched (Phase 3). The comparison with the parts in hand before ordering is still owed |
 | **Pt1000 pad stack and land pattern unconfirmed** | A magnetic part 1.4 mm from each Sen-Z coil, or a poor solder joint | Ask IST; check the footprint against the part; fallback part named in Sourcing |
 | **Murata / PNI lead times** | Schedule | Order early, order spares |
 | **Scope creep into a full instrument** | Project never finishes | **Module is the deliverable.** Carrier and laser stay out of scope |
