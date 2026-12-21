@@ -20,7 +20,7 @@ use attinav_core::protocol::{
 };
 use attinav_core::quality::{self, FieldReference, QualityFlags, ShotInput};
 use attinav_core::solver::{CalShot, Progress, ShotBuffer, SolveJob, SolveOptions};
-use attinav_core::stats::Accumulator3;
+use attinav_core::stats::{Accumulator3, PeakDeviation3};
 use attinav_core::wire::WireError;
 use attinav_sensors::multiplex;
 
@@ -76,7 +76,9 @@ const MAG_STREAM: u8 = stream_sensors::MAG1 | stream_sensors::MAG2 | stream_sens
 struct Motion {
     acc: [Accumulator3; ACC_COUNT],
     acc_temp: [Accumulator3; ACC_COUNT],
-    gyro_peak: Option<f64>,
+    /// Gyro rates of the window. The gate looks at their excursion from the window mean, not at
+    /// the raw magnitude, which carries the zero-rate offset ([`PeakDeviation3`]).
+    gyro: PeakDeviation3,
     /// Shortest interval between two reads, `1 / acc_rate_hz`.
     period: Duration,
     last: Option<Instant>,
@@ -87,7 +89,7 @@ impl Motion {
         Self {
             acc: [Accumulator3::new(); ACC_COUNT],
             acc_temp: [Accumulator3::new(); ACC_COUNT],
-            gyro_peak: None,
+            gyro: PeakDeviation3::new(),
             period: Duration::from_micros(1_000_000 / u64::from(acc_rate_hz.clamp(10, 2000))),
             last: None,
         }
@@ -108,8 +110,8 @@ impl Motion {
             }
         }
         if let Some(r) = accels.read_imu().await {
-            let rate = f64::from(r.rate_dps);
-            self.gyro_peak = Some(self.gyro_peak.map_or(rate, |p| p.max(rate)));
+            let [x, y, z] = r.rate_dps.map(f64::from);
+            self.gyro.push(Vec3::new(x, y, z));
         }
     }
 }
@@ -174,7 +176,10 @@ pub async fn run(
     e.sensors_ok = e.sensors.bring_up(e.config.mag_cycle_count).await;
     e.watchdog.pet();
     e.boot_state = e.fw.boot_state().await;
-    // The image reached the request loop with working peripherals: keep it.
+    // The image got through bring-up without hanging or faulting: keep it. What bring-up found is
+    // not a condition (`sensors_ok` may even be zero): a board with a dead sensor must still be
+    // able to take an update, and the previous image would not revive the sensor. The other side
+    // of that choice is that an image which starts but mis-drives a sensor is confirmed too.
     e.fw.mark_booted().await;
     e.boot_state = e.fw.boot_state().await;
     link::broadcast(&DeviceMessage::Event(Event {
@@ -394,6 +399,9 @@ impl Engine {
             HostMessage::CalGetShots => {
                 let n = self.shots.len();
                 for (i, s) in self.shots.as_slice().iter().enumerate() {
+                    // Up to 64 frames, each allowed two seconds by `link::send` on a slow or
+                    // stalled link: more than the watchdog period in total.
+                    self.watchdog.pet();
                     let rep = CalShotReport {
                         index: i as u8,
                         count: n as u8,
@@ -408,7 +416,8 @@ impl Engine {
                 let status = match self.fw.begin(&b).await {
                     Ok(()) => Status::Ok,
                     Err(UpdateError::Size) => Status::InvalidArgument,
-                    Err(_) => Status::BadImage,
+                    // The only other failure of `begin` is the erase of the first DFU page.
+                    Err(_) => Status::FlashError,
                 };
                 ack(link, seq, kind, status, 0).await;
             }
@@ -487,9 +496,7 @@ impl Engine {
         if !c.is_valid() {
             return ack(link, seq, host_kind::SET_CONFIG, Status::InvalidArgument, 0).await;
         }
-        if c.mag_cycle_count != self.sensors.mags.cycle_count()
-            && !self.sensors.mags.set_cycle_count(c.mag_cycle_count).await
-        {
+        if !self.apply_cycle_count(c.mag_cycle_count).await {
             return ack(link, seq, host_kind::SET_CONFIG, Status::SensorError, 0).await;
         }
         self.config = c;
@@ -522,6 +529,8 @@ impl Engine {
         }
         self.sensors.mags.begin_window();
         let ticker = Ticker::every(Duration::from_micros(1_000_000 / u64::from(rate)));
+        // Kept with the effective rate: the once-a-second `Temps` cadence counts ticks of it.
+        let r = StreamRequest { rate_hz: rate, ..r };
         self.stream = Some((r, link, ticker, 0));
         // The coils stay powered for as long as the stream measures with them.
         if triads == 0 {
@@ -591,8 +600,9 @@ impl Engine {
                 }));
             }
         }
-        // Temperatures once a second regardless of the stream rate.
-        if sensors & stream_sensors::TEMPS != 0 && tick.is_multiple_of(u32::from(req.rate_hz.clamp(1, 500))) {
+        // Temperatures once a second regardless of the stream rate (`req.rate_hz` is the effective
+        // rate, after the clamps of `set_stream`).
+        if sensors & stream_sensors::TEMPS != 0 && tick.is_multiple_of(u32::from(req.rate_hz.max(1))) {
             let t = self.sensors.temps.read();
             let acc = self.sensors.accels.read().await;
             let imu = self.sensors.accels.read_imu().await;
@@ -686,7 +696,7 @@ impl Engine {
             mag,
             acc: motion.acc,
             acc_temp_c: motion.acc_temp.map(|a| (a.count() > 0).then(|| a.mean().x)),
-            gyro_peak_dps: if accels.imu_ok { motion.gyro_peak } else { None },
+            gyro_peak_dps: if accels.imu_ok { motion.gyro.peak() } else { None },
             aborted,
             duration: start.elapsed(),
         }
@@ -799,7 +809,7 @@ impl Engine {
             calibration_id: self.cal.id,
             mag_samples: input.mag.iter().map(|s| s.count).max().unwrap_or(0) as u16,
             acc_samples: input.acc.iter().map(|s| s.count).max().unwrap_or(0) as u16,
-            duration_ms: acq.duration.as_millis() as u16,
+            duration_ms: protocol::saturate_u16(acq.duration.as_millis()),
         };
         link::send(link, &DeviceMessage::ShotResult(result), seq).await;
         if r.flags & shot_flags::WANT_RAW != 0 {

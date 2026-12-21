@@ -268,13 +268,14 @@ pub enum Status {
     Unsupported = 3,
     /// A sensor did not answer or answered garbage.
     SensorError = 4,
-    /// A data-ready or settle wait timed out.
+    /// Reserved: the firmware never sends it (a sensor that times out is a [`Self::SensorError`]
+    /// or a `SENSOR_FAULT` flag).
     Timeout = 5,
     /// No calibration stored.
     NoCalibration = 6,
     /// Flash erase/write/verify failed.
     FlashError = 7,
-    /// The solver refused or failed (detail carries the [`SolveError`] tag).
+    /// Reserved: the firmware never sends it (solve outcomes travel in `CalSolved`).
     SolveFailed = 8,
     /// Calibration command outside a calibration session.
     NotCalibrating = 9,
@@ -321,7 +322,7 @@ pub struct Ack {
     pub request: u8,
     /// Outcome.
     pub status: Status,
-    /// Status-specific detail (e.g. the [`SolveError`] tag, a sensor index).
+    /// Status- or request-specific detail (`PROTOCOL.md` lists it with each request).
     pub detail: u16,
 }
 
@@ -430,6 +431,13 @@ pub const CYCLE_COUNT_MAX: u16 = 4000;
 #[must_use]
 pub const fn cycle_count_valid(cc: u16) -> bool {
     cc >= CYCLE_COUNT_MIN && cc <= CYCLE_COUNT_MAX
+}
+
+/// Narrows a count to a 16-bit wire field, holding at 65 535 where a plain cast would wrap (a
+/// shot of 70 s must not report a `duration_ms` of 4.5 s).
+#[must_use]
+pub const fn saturate_u16(v: u64) -> u16 {
+    if v > u16::MAX as u64 { u16::MAX } else { v as u16 }
 }
 
 /// Runtime configuration, persisted in flash with the calibration.
@@ -743,7 +751,7 @@ pub struct CalInfo {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[repr(u8)]
 pub enum EventKind {
-    /// Firmware started (detail: reset reason bits, implementation-defined).
+    /// Firmware started (detail: `boot_state << 8 | sensors_ok`, as in [`Info`]).
     Boot = 1,
     /// Calibration loaded from flash (detail: id).
     CalibrationLoaded = 2,
@@ -1148,9 +1156,10 @@ pub enum HostMessage {
     CalGetShots,
     /// Closes the calibration session, keeping the buffer → `Ack`.
     CalEnd,
-    /// Starts a firmware update: erases the DFU partition → `Ack`.
+    /// Starts a firmware update: erases the first page of the DFU partition (the others are
+    /// erased as the chunks reach them) → `Ack`.
     FwBegin(FwBegin),
-    /// One chunk of the new image → `Ack` (detail = chunks received so far, low 16 bits).
+    /// One chunk of the new image → `Ack` (detail = bytes received so far / 1024).
     FwChunk(FwChunk),
     /// Verifies the staged image, marks it for swap and reboots → `Ack`, then reset.
     FwFinish,
@@ -1830,6 +1839,15 @@ pub const fn sensor_tag(s: SensorId) -> u8 {
 mod tests {
     use super::*;
     use crate::calibration::SensorSet;
+
+    #[test]
+    fn wire_counts_saturate() {
+        assert_eq!(saturate_u16(0), 0);
+        assert_eq!(saturate_u16(65_535), 65_535);
+        // 70 s in milliseconds: a plain `as u16` would report 4464.
+        assert_eq!(saturate_u16(70_000), 65_535);
+        assert_eq!(saturate_u16(u64::MAX), 65_535);
+    }
 
     #[test]
     fn cobs_vectors() {

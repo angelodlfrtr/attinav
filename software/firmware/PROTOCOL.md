@@ -77,8 +77,9 @@ after a known payload layout are ignored (forward compatibility).
   **not** executed. A host must wait for the result of a shot before issuing the next command.
 * An unknown `kind` is answered with `Ack Unsupported`; a known kind with a malformed payload with
   `Ack BadPayload`.
-* The device keeps two inbound frames buffered per link task; a host should wait for the reply
-  before sending the next request (strict request/reply), except for `Abort`.
+* The device buffers two decoded requests in all, in one queue shared by both links; a link whose
+  next frame finds the queue full stops reading until the engine takes one. A host should wait
+  for the reply before sending the next request (strict request/reply), except for `Abort`.
 
 ### `Ack` (kind `0x80`)
 
@@ -132,7 +133,7 @@ after a known payload layout are ignored (forward compatibility).
 | `0x39` | `CalInfo`     | none                 | `CalInfo`                                             |
 | `0x3A` | `CalGetShots` | none                 | `CalShotData` × n, then `Ack Ok` (`detail` = n)       |
 | `0x3B` | `CalEnd`      | none                 | `Ack Ok`; closes the session, keeps the buffer        |
-| `0x40` | `FwBegin`     | `FwBegin`            | `Ack` (`Ok`, `InvalidArgument` for a bad size)        |
+| `0x40` | `FwBegin`     | `FwBegin`            | `Ack` (`Ok`, `InvalidArgument` for a bad size, `FlashError` when the first staging page cannot be erased) |
 | `0x41` | `FwChunk`     | `FwChunk`            | `Ack` (`Ok` with `detail` = bytes received so far / 1024, `BadImage`, `FlashError`) |
 | `0x42` | `FwFinish`    | none                 | `Ack` (`Ok` then reset after 200 ms; `BadImage`, `FlashError`) |
 | `0x43` | `FwAbort`     | none                 | `Ack Ok`                                              |
@@ -232,7 +233,7 @@ the working triads stay powered for as long as a stream selects a triad. A strea
 |     52 |    4 | `uart_baud`        | `u32`, 9600..=2 000 000, applied at next boot        |
 
 Defaults: 400, 100, 200, 20, true, true, thresholds 0.5° / 0.3° / 0.03 / 0.02 / 1.0° / 0.5 °/s /
-0.004 / 0.01, no reference, 115 200.
+0.004 / 0.01, no reference, 115 200. The threshold defaults are placeholders, see section 7.
 
 `SetConfig` validates, programs the new cycle count into the triads, then persists config and
 calibration together in flash.
@@ -298,10 +299,22 @@ device rejects a `Calibration` that is not (`BadPayload`).
 |     21 |    4 | `calibration_id`   | 0 = none                                             |
 |     25 |    1 | `calibration_sets` |                                                      |
 |     26 |    4 | `calibration_date` | unix, 0 = unknown                                    |
-|     30 |    1 | `sensors_ok`       | bit `i` set when sensor `i` (tags 0..=5) passed its identity check at boot |
+|     30 |    1 | `sensors_ok`       | bit `i` set when sensor `i` (tags 0..=5) passed its check at boot, see below |
 |     31 |    1 | `time_set`         | bool                                                 |
 |     32 |    4 | `unix_time`        | 0 until `SetTime`                                    |
 |     36 |    1 | `boot_state`       | 0 confirmed, 1 trial boot of a new image, 2 reverted to the previous image, 3 DFU detach requested, 255 unknown |
+
+What the boot check of `sensors_ok` proves, per sensor:
+
+* a triad (bits 0..=2): its `REVID` is not that of a dead bus, its cycle count reads back as
+  written, and one measurement raised data-ready within 600 ms and was not zero on all three
+  axes. The first two only involve the digital supply; the measurement is what involves the
+  switched coil supply;
+* an accelerometer (bits 3, 4): the SCA3300 start-up sequence ended with a normal status and the
+  expected `WHOAMI`;
+* the IMU (bit 5): the expected `WHO_AM_I`.
+
+The mask is fixed at boot. A sensor that fails later shows as `SENSOR_FAULT` in the shots.
 
 ### `ShotResult` (82 bytes)
 
@@ -320,13 +333,27 @@ device rejects a `Calibration` that is not (`BadPayload`).
 |     36 |    4 | `acc_spread_deg`        | `f32`, angle between the accelerometers         |
 |     40 |    4 | `azimuth_sigma_deg`     | `f32`, 1-σ from sample noise alone              |
 |     44 |    4 | `inclination_sigma_deg` | `f32`                                           |
-|     48 |    4 | `gyro_peak_dps`         | `f32`, peak rate of the ICM-42688-P gyroscope over its readings between the magnetometer measurements; NaN when the IMU is absent |
-|     52 |   12 | `mag_temp_c`            | 3 × `f32`                                       |
-|     64 |    8 | `acc_temp_c`            | 2 × `f32`                                       |
+|     48 |    4 | `gyro_peak_dps`         | `f32`, largest excursion of the ICM-42688-P gyroscope rate from its mean over the window, see below; NaN when the IMU is absent |
+|     52 |   12 | `mag_temp_c`            | 3 × `f32`, the coil temperatures used for the calibration lookup: **20.0 for a triad whose thermometer gave no reading**, never NaN |
+|     64 |    8 | `acc_temp_c`            | 2 × `f32`, the die temperatures used for the lookup: **25.0 for an accelerometer that gave none**, never NaN |
 |     72 |    4 | `calibration_id`        |                                                 |
 |     76 |    2 | `mag_samples`           | samples actually averaged (max over triads)     |
 |     78 |    2 | `acc_samples`           |                                                 |
-|     80 |    2 | `duration_ms`           | acquisition window                              |
+|     80 |    2 | `duration_ms`           | acquisition window; holds at 65 535 for a longer shot |
+
+`gyro_peak_dps` is not the raw rate. A gyroscope at rest reads its zero-rate offset, up to
+±0.5 °/s per axis on this part (TDK DS-000347 Rev 1.6, Table 1), which is as large as the default
+motion threshold. The firmware reads the gyroscope before a magnetometer measurement, at most
+`acc_rate_hz` times a second (so not before each one when a triad integrates faster than that),
+and once after the last, and reports how far the readings strayed from their own mean: for each
+axis the largest distance between a reading and that axis's mean over the window, then the norm
+of the three. That is never less than the largest excursion of the rate vector and at most √3
+times it. Two consequences: a rotation at a constant rate during the whole window is not seen (it
+is part of the mean), and neither is anything that happens between two readings. A window with
+fewer than two readings has no such figure: the field is NaN and the shot carries `SENSOR_FAULT`.
+
+A fallback temperature in `mag_temp_c` or `acc_temp_c` cannot be told from a measured one in this
+message. `Temps` and `CalShotReport` carry NaN for a missing reading.
 
 Frame conventions: body frame `X` forward along the laser, `Y` right, `Z` down; world frame NED
 with `N` = magnetic north. See `attinav-core/src/survey.rs`.
@@ -468,7 +495,7 @@ connected link, dropped when a queue is full.
 |   4 | `MAG_NORM`             | fused `|B|` off the reference / calibration value by more than `mag_norm_tol` (distant iron, anomaly) |
 |   5 | `ACC_NORM`             | `|g|` off nominal by more than `acc_norm_tol` (motion, fault)       |
 |   6 | `DIP`                  | dip differs from the reference by more than `dip_tol_deg`           |
-|   7 | `MOTION`               | IMU gyro peak above `motion_dps` during the window (read before and after every magnetometer measurement) |
+|   7 | `MOTION`               | `gyro_peak_dps` above `motion_dps`: the gyro rate strayed that far from its mean over the window (read between magnetometer measurements, at most `acc_rate_hz` times a second; see `ShotResult`) |
 |   8 | `MAG_NOISY`            | a triad's per-axis sample standard deviation exceeded `mag_noise_rel · |B|` |
 |   9 | `ACC_NOISY`            | same for an accelerometer                                           |
 |  10 | `SENSOR_FAULT`         | a sensor delivered no data                                          |
@@ -478,6 +505,14 @@ connected link, dropped when a queue is full.
 
 Severe flags (the result should not be recorded as a survey leg): `SENSOR_FAULT`, `MOTION`,
 `MAG_DISAGREE`, `ACC_DISAGREE`, `NO_CALIBRATION`.
+
+**The default thresholds are placeholders.** They were chosen before any board existed, to be
+tuned from the noise and the sensor-to-sensor agreement measured on hardware, and they are looser
+than the error budget of the instrument: a shot whose triads disagree by 0.4° or whose
+accelerometers disagree by 0.25° passes clean, where the target is 0.1° on azimuth and
+inclination. Until they are tuned a clean shot means "nothing grossly wrong", not "within
+budget"; `mag_spread_deg`, `acc_spread_deg` and the two sigma fields of `ShotResult` are the
+numbers to look at.
 
 ## 8. Solve error codes
 

@@ -109,6 +109,20 @@ pub const fn newer(a: Option<RecordInfo>, b: Option<RecordInfo>) -> Option<Slot>
     }
 }
 
+/// The slots holding a valid record, in the order a loader must try them: newer first.
+///
+/// A record can pass its CRC and still not be readable (a payload written by a
+/// firmware with another layout, kept across a rollback); the older record is then the one to
+/// use, not the defaults.
+#[must_use]
+pub const fn load_order(a: Option<RecordInfo>, b: Option<RecordInfo>) -> [Option<Slot>; 2] {
+    match newer(a, b) {
+        None => [None, None],
+        Some(Slot::A) => [Some(Slot::A), if b.is_some() { Some(Slot::B) } else { None }],
+        Some(Slot::B) => [Some(Slot::B), if a.is_some() { Some(Slot::A) } else { None }],
+    }
+}
+
 /// One of the two alternating slots.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -177,5 +191,16 @@ mod tests {
         assert_eq!(newer(Some(a), None), Some(Slot::A));
         assert_eq!(newer(None, None), None);
         assert_eq!(Slot::A.other(), Slot::B);
+    }
+
+    #[test]
+    fn load_order_tries_the_newer_record_then_the_older() {
+        let old = RecordInfo { seq: 5, len: 0 };
+        let new = RecordInfo { seq: 6, len: 0 };
+        assert_eq!(load_order(Some(old), Some(new)), [Some(Slot::B), Some(Slot::A)]);
+        assert_eq!(load_order(Some(new), Some(old)), [Some(Slot::A), Some(Slot::B)]);
+        assert_eq!(load_order(Some(old), None), [Some(Slot::A), None]);
+        assert_eq!(load_order(None, Some(old)), [Some(Slot::B), None]);
+        assert_eq!(load_order(None, None), [None, None]);
     }
 }

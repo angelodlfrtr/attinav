@@ -22,7 +22,8 @@ use attinav_sensors::sca3300::{self, Sca3300};
 use crate::board::{QUIET_ASSERTED, SpiDev};
 
 /// Longest wait for a magnetometer data-ready edge. A three-axis measurement at the highest
-/// accepted cycle count (4000) takes ~400 ms.
+/// accepted cycle count (4000) takes about 136 ms ([`rm3100::max_sample_rate_hz`], extrapolated
+/// from the data sheet's rates at 50 to 200 and not measured); the limit is four times that.
 const DRDY_TIMEOUT: Duration = Duration::from_millis(600);
 /// Wait between closing the AVDD switches and the first use of the triads.
 ///
@@ -32,6 +33,19 @@ const DRDY_TIMEOUT: Duration = Duration::from_millis(600);
 /// 3.8 µs/pF × CT at 3.6 V (SLVSDW8B §7.6, typical, no maximum given), 3.8 ms with the board's
 /// 1 nF, into 1.1 µF. 20 ms is five times that.
 const AVDD_SETTLE: Duration = Duration::from_millis(20);
+/// ADC sampling time of every channel: the longest one, `SMP = 0b111`.
+///
+/// The name is misleading. embassy-stm32 0.6 has one `SampleTime` enumeration for the U5 whose
+/// values are named after the 12-bit ADC4; on the 14-bit ADC1 used here the same code means
+/// **814** ADC clock cycles, not 160.5 (RM0456 Rev 7, `ADC_SMPR1`: "111: 814 ADC clock cycles";
+/// DS13737 Rev 10, Table 103: ts 5 to 814). The ADC clock is the 16 MHz HSI undivided
+/// (`board::clock_config`; the driver only divides a kernel clock above 55 MHz), so the sampling
+/// time is 50.9 µs. VREFINT needs at least 12.65 µs (DS13737 Rev 10, Table 36, `tS_vrefint`); a
+/// real 160.5 cycles would have been 10.0 µs and too short. The Pt1000 dividers present
+/// 10 kΩ ∥ Pt1000: 909 Ω at 0 °C, about 990 Ω at 25 °C, and more than the 1000 Ω that Table 103
+/// allows at 14 bits (`RAIN`) above about 28 °C. There is no margin on a warm bench; in a cave the
+/// source stays under the limit. The data sheet gives no settling formula to check further.
+const SAMPLE_TIME: SampleTime = SampleTime::CYCLES160_5;
 /// VREFINT factory calibration (RM0456): 14-bit code at VDDA = 3.0 V, 30 °C.
 const VREFINT_CAL_ADDR: usize = 0x0BFA_07A5;
 const VREFINT_CAL_VDDA_MV: f64 = 3000.0;
@@ -120,8 +134,22 @@ impl Mags {
             .any(|(d, ok)| ok && d.cycle_count() != cycle_count)
     }
 
-    /// Enables the three AVDD switches, probes the triads and sets the cycle count. The triads are
-    /// left powered; the caller cuts AVDD again with [`Self::de_energise`] once bring-up is over.
+    /// Enables the three AVDD switches, probes the triads, sets the cycle count and takes one
+    /// measurement from each. The triads are left powered; the caller cuts AVDD again with
+    /// [`Self::de_energise`] once bring-up is over.
+    ///
+    /// A triad is reported working when three things hold:
+    ///
+    /// 1. `REVID` is not the value of a dead bus;
+    /// 2. the cycle count reads back as written. Both of these only prove SPI and DVDD: the
+    ///    registers run from DVDD with AVDD off (PNI Doc 1017252, §4.3.1), so a load switch that
+    ///    never closes passes them;
+    /// 3. one polled measurement raises data-ready within [`DRDY_TIMEOUT`] and does not read zero
+    ///    on all three axes. This is the only check that involves AVDD and the coils. Whether a
+    ///    `MagI2C` without AVDD really withholds data-ready, or returns zeros, is not stated by
+    ///    PNI and has to be observed on the first board (firmware README, bring-up).
+    ///
+    /// The measurements follow the multiplexing rule: one triad at a time, nothing else on the bus.
     pub async fn power_up(&mut self, cycle_count: u16) -> [bool; MAG_COUNT] {
         for p in &mut self.power {
             p.set_high();
@@ -155,6 +183,22 @@ impl Mags {
                 }
             };
         }
+        // The value of this first reading after power-on is not used (it is the one at risk, see
+        // `Engine::acquire`); only that it arrives, and is not blank, matters here.
+        let round = multiplex::measure_round(&mut self.dev, &mut self.drdy, self.ok, async |_| {}).await;
+        for (i, r) in round.into_iter().enumerate() {
+            match r {
+                Some(Ok(m)) if m == rm3100::Measurement::default() => {
+                    host_warn!("mag{}: first measurement is zero on every axis (AVDD, coils?)", i + 1);
+                    self.ok[i] = false;
+                }
+                None | Some(Ok(_)) => {}
+                Some(Err(e)) => {
+                    host_warn!("mag{}: no measurement at power-up, {:?} (AVDD, coils?)", i + 1, e);
+                    self.ok[i] = false;
+                }
+            }
+        }
         host_info!("mags ok: {:?}", self.ok);
         self.ok
     }
@@ -184,10 +228,13 @@ impl Mags {
         self.energised = false;
     }
 
-    /// Current cycle count (of the first working triad; all are set together).
+    /// Current cycle count: that of the first working triad (all working triads are set
+    /// together), or of the first triad when none works. A triad that failed its probe keeps the
+    /// driver's power-on default and must not be the one that answers.
     #[must_use]
-    pub const fn cycle_count(&self) -> u16 {
-        self.dev[0].cycle_count()
+    pub fn cycle_count(&self) -> u16 {
+        let first = self.ok.iter().position(|ok| *ok).unwrap_or(0);
+        self.dev[first].cycle_count()
     }
 
     /// Sets the cycle count on every working triad.
@@ -239,8 +286,8 @@ impl Mags {
 /// One IMU reading reduced to what the engine needs.
 #[derive(Clone, Copy, Debug, Default, defmt::Format)]
 pub struct ImuReading {
-    /// Gyro rate magnitude, °/s.
-    pub rate_dps: f32,
+    /// Gyro rates per axis, °/s, zero-rate offset included.
+    pub rate_dps: [f32; 3],
     /// Raw gyro counts.
     pub gyro: [i16; 3],
     /// Raw accelerometer counts.
@@ -333,7 +380,7 @@ impl Accels {
         }
         match self.imu.read().await {
             Ok(s) => Some(ImuReading {
-                rate_dps: s.gyro_rate_dps(self.imu.config().gyro_scale),
+                rate_dps: s.gyro_dps(self.imu.config().gyro_scale),
                 gyro: s.gyro,
                 accel: s.accel,
                 temp_c: s.temp_celsius(),
@@ -378,9 +425,10 @@ impl Temps {
         }
     }
 
-    /// Reads VDDA and the three coils. Blocking for a few milliseconds (hardware averaging).
+    /// Reads VDDA and the three coils. Blocking for about 13 ms: four channels, each 64 averaged
+    /// conversions of [`SAMPLE_TIME`] + 17 cycles at 16 MHz.
     pub fn read(&mut self) -> TempReading {
-        let vref_raw = u32::from(self.adc.blocking_read(&mut self.vref, SampleTime::CYCLES160_5));
+        let vref_raw = u32::from(self.adc.blocking_read(&mut self.vref, SAMPLE_TIME));
         let vdda_v = if vref_raw == 0 {
             3.3
         } else {
@@ -388,7 +436,7 @@ impl Temps {
         };
         let mut mag_c = [None; MAG_COUNT];
         for (i, pin) in self.pins.iter_mut().enumerate() {
-            let raw = u32::from(self.adc.blocking_read(pin, SampleTime::CYCLES160_5));
+            let raw = u32::from(self.adc.blocking_read(pin, SAMPLE_TIME));
             mag_c[i] = pt1000::adc_to_celsius(raw, ADC_FULL_SCALE, vdda_v, &Divider::REV_B);
         }
         TempReading {
@@ -422,10 +470,17 @@ impl Sensors {
 
     /// Powers and probes everything, then cuts the coil supplies again until the first acquisition
     /// window; returns the `Info::sensors_ok` bit mask.
+    ///
+    /// Everything a shot later blocks on is exercised once here, because the engine confirms a
+    /// trial image right after this returns. The ADC conversion in particular is a busy wait with
+    /// no time limit: an image whose ADC never completes must hang here, where the watchdog reset
+    /// leads to a rollback, and not on the first shot of an image already confirmed.
     pub async fn bring_up(&mut self, cycle_count: u16) -> u8 {
         let mags = self.mags.power_up(cycle_count).await;
         self.mags.de_energise();
         let (accs, imu) = self.accels.init().await;
+        let t = self.temps.read();
+        host_info!("vdda {} mV, coil temperatures {:?} °C", t.vdda_mv, t.mag_c);
         let mut mask = 0;
         for (i, ok) in mags.iter().enumerate() {
             if *ok {

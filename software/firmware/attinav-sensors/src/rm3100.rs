@@ -5,12 +5,13 @@
 //!
 //! Measurement: each axis is a 24-bit two's complement count whose gain grows with the *cycle
 //! count* (≈ 0.3671 · CC + 1.5 LSB/µT, 75 LSB/µT at the default 200). Higher cycle counts cost
-//! time: the maximum three-axis rate is ≈ 29 000 / CC Hz (≈ 73 Hz at CC = 400).
+//! time: the maximum three-axis rate is ≈ 29 000 / CC Hz (≈ 73 Hz at CC = 400, 7.3 Hz or 136 ms
+//! per measurement at CC = 4000; see [`max_sample_rate_hz`]).
 //!
-//! Two acquisition modes are supported: single polled measurements ([`Rm3100::start_single`], the
-//! shot engine's choice, deterministic and overrun-free) and continuous measurement at a TMRC rate
-//! ([`Rm3100::start_continuous`], used for streaming). In both, `DRDY` goes high when the three
-//! axes are ready and clears when the results are read.
+//! Two acquisition modes are supported: single polled measurements ([`Rm3100::start_single`], what
+//! the firmware uses for shots and for streams, deterministic and overrun-free) and continuous
+//! measurement at a TMRC rate ([`Rm3100::start_continuous`], not used by the firmware). In both,
+//! `DRDY` goes high when the three axes are ready and clears when the results are read.
 
 use embedded_hal_async::spi::SpiDevice;
 
@@ -38,6 +39,15 @@ pub const REVID: u8 = 0x22;
 /// `POLL` value requesting all three axes.
 pub const POLL_XYZ: u8 = 0x70;
 /// `CMM` value: start continuous mode, all axes, `DRDY` after a full three-axis cycle.
+///
+/// PNI's manual disagrees with itself on bit 3. The register table of §5.2 (Doc 1017252 R07 and
+/// V16) shows bits 3 and 2 as "0" and a one-bit `DRDM`, which gives `0x71`; the worked example of
+/// the same manual still says "the CMM value would be 0x79". Revision r04 explains the example:
+/// `DRDM` was a two-bit field in bits 3:2, `10` meant "after a full measurement sequence" and
+/// `00` meant "only when the alarm is set", so `0x71` on a part that decodes the bits the r04 way
+/// would never raise `DRDY`. `0x79` is the value PNI's own example uses in every revision and is
+/// kept. Nothing in the firmware uses continuous mode (shots and streams are polled), so this
+/// has never mattered; check it on a board before relying on [`Rm3100::start_continuous`].
 pub const CMM_CONTINUOUS_XYZ: u8 = 0x79;
 /// `CMM` value: stop.
 pub const CMM_STOP: u8 = 0x00;
@@ -45,7 +55,8 @@ pub const CMM_STOP: u8 = 0x00;
 const READ: u8 = 0x80;
 /// Lowest cycle count the driver accepts (datasheet operating range starts at 30).
 pub const MIN_CYCLE_COUNT: u16 = 30;
-/// Highest cycle count the driver accepts (gain still linear, ~0.6 s per three-axis sample).
+/// Highest cycle count the driver accepts (gain still linear, about 136 ms per three-axis
+/// measurement by [`max_sample_rate_hz`]).
 pub const MAX_CYCLE_COUNT: u16 = 4000;
 
 /// Continuous-mode update rates (`TMRC` register values).
@@ -117,8 +128,11 @@ impl Tmrc {
     }
 }
 
-/// Approximate maximum three-axis sample rate for a cycle count, Hz (datasheet: 1600 Hz single
-/// axis at CC = 50, 440 Hz at CC = 200, i.e. ≈ 88 000 / CC per axis).
+/// Approximate maximum three-axis sample rate for a cycle count, Hz.
+///
+/// PNI gives the single-axis rate at three cycle counts only: 1600 Hz at 50, 850 Hz at 100 and
+/// 440 Hz at 200 (Doc 1017252, Table 3-1), i.e. ≈ 88 000 / CC per axis. Above 200 this is a
+/// linear extrapolation, not a data sheet figure, and nothing has been measured.
 #[must_use]
 pub fn max_sample_rate_hz(cycle_count: u16) -> f32 {
     88_000.0 / 3.0 / f32::from(cycle_count.max(1))

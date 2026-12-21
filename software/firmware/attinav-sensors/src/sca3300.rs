@@ -60,6 +60,13 @@ pub const fn opcode(command: u32) -> u8 {
     (command >> 26) as u8
 }
 
+/// Delay requested between two frames, µs.
+///
+/// It is not the datasheet's 10 µs because a
+/// timer-backed delay can end up to one tick of its time base early (30.5 µs in the firmware): the
+/// request must exceed one tick by the 10 µs wanted.
+pub const FRAME_GAP_US: u32 = 40;
+
 /// `WHOAMI` data of an SCA3300.
 pub const WHOAMI_SCA3300: u8 = 0x51;
 
@@ -259,11 +266,17 @@ impl<SPI: SpiDevice, D: DelayNs> Sca3300<SPI, D> {
         Ok(())
     }
 
-    /// The datasheet's minimum chip-select high time between frames (10 µs). Back-to-back
-    /// transactions at 160 MHz would otherwise leave only a few microseconds and desynchronise
-    /// the pipeline.
+    /// Keeps chip select high between two frames for at least the datasheet minimum: 10 µs (Doc
+    /// 3165 Rev 3, Table 8, TLH; §5.1.2: "If less than 10 µs is used, output data will be
+    /// corrupted").
+    ///
+    /// The request is [`FRAME_GAP_US`], not 10: a timer-backed delay only counts whole ticks of
+    /// its time base and the first of them may already be almost over when the delay starts. With
+    /// the firmware's 32.768 kHz tick (30.5 µs) a 10 µs request rounds up to one tick and ends at
+    /// the next tick edge, anywhere between 0 and 30.5 µs later. 40 µs rounds up to two ticks, of
+    /// which at least one is whole: 30.5 to 61 µs.
     async fn gap(&mut self) {
-        self.delay.delay_us(10).await;
+        self.delay.delay_us(FRAME_GAP_US).await;
     }
 
     /// Full start-up sequence from the datasheet: software reset, mode selection, settling, then
@@ -375,6 +388,45 @@ mod tests {
         }
         // The computed bank-1 word equals the one printed in the datasheet.
         assert_eq!(cmd::SWITCH_BANK_1, 0xFC00_016E);
+    }
+
+    /// Delay that records what it was asked for instead of waiting.
+    #[derive(Default)]
+    struct RecordingDelay(Vec<u32>);
+
+    impl DelayNs for RecordingDelay {
+        async fn delay_ns(&mut self, ns: u32) {
+            self.0.push(ns);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_gap_that_survives_the_tick_is_requested_for_every_frame() {
+        // The firmware's time base (`tick-hz-32_768`, repeated here: this crate does not see the
+        // firmware's features): a delay of n ticks is only guaranteed to last n − 1 of them, and
+        // the request is rounded up to whole ticks. The count below shows one gap per frame; that
+        // each comes before its frame is by construction in `send` and `exchange`, not tested.
+        const TICK_HZ: u64 = 32_768;
+        let ticks = (u64::from(FRAME_GAP_US) * TICK_HZ).div_ceil(1_000_000);
+        let guaranteed_us = (ticks - 1) * 1_000_000 / TICK_HZ;
+        assert!(guaranteed_us >= 10, "only {guaranteed_us} µs guaranteed between frames");
+
+        let ex: Vec<_> = [
+            xfer(cmd::READ_ACC_X, response(0x06, 1, 0)),
+            xfer(cmd::READ_ACC_Y, response(0x01, 1, 1)),
+            xfer(cmd::READ_ACC_Z, response(0x02, 1, 2)),
+            xfer(cmd::READ_TEMP, response(0x03, 1, 3)),
+            xfer(cmd::READ_STATUS, response(0x05, 1, 5632)),
+            xfer(cmd::READ_STATUS, response(0x06, 1, 0)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let mut dev = Sca3300::new(Mock::new(&ex), RecordingDelay::default());
+        dev.read().await.unwrap();
+        let (mut spi, delay) = dev.release();
+        spi.done();
+        assert_eq!(delay.0, [FRAME_GAP_US * 1000; 6]);
     }
 
     #[tokio::test]

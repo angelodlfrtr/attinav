@@ -98,7 +98,7 @@ Unsolicited frames are dropped on a link whose outbound queue is full; replies w
 3. Acquire `mag_samples` rounds. In a round each triad in turn is started alone, left to
    integrate with both SPI buses idle, then read; the two accelerometers and the IMU are read
    just before each triad starts (at most `acc_rate_hz` times a second) and once more at the end.
-   Means and sample standard deviations accumulate in Welford form; the IMU gyro peak is kept.
+   Means and sample standard deviations accumulate in Welford form; the largest excursion of the IMU gyro rate from its mean over the window is kept.
 4. Cut AVDD to the triads, release `QUIET`, evaluate (`attinav_core::quality::evaluate`): temperature-interpolated affine
    models per sensor, triad agreement (the closest pair is fused when one disagrees), norm and dip
    checks against the stored or external reference, noise, motion → `ShotResult` + flags.
@@ -188,7 +188,9 @@ Builds, lints and tests clean (2026-12-21). Not yet run on hardware: no Rev B bo
 built. Things to verify on the first board, in order: USB enumeration and defmt output,
 sensor identity bits in `Info.sensors_ok` (for a triad the bit means that the cycle count
 written at power-up read back unchanged, which is what proves a MagI2C answers on that chip
-select; a read-back that differs is logged and leaves the bit clear), the `REVID` each
+select, and that one measurement then raised data-ready within 600 ms and was not zero on all
+three axes, which is the only part that involves the switched AVDD; whatever fails is logged and
+leaves the bit clear), the `REVID` each
 triad reports (logged only: a warning when it is not `0x22`; PNI's manual, Doc 1017252 section
 5.6.3, names the register and gives no value, so the driver only refuses `0x00` and `0xFF`, a
 dead bus — note the value read),
@@ -210,6 +212,58 @@ noise at cycle count 400, a shot with `NO_QUIET`, then a full calibration. For t
 sequence: the real duration of a round, that the first sample after the coils are powered does not
 differ from the later ones (settle time and discarded round), SPI signal integrity at the lowest
 GPIO speed, and the level of `UART_RX` with no carrier attached.
+
+Added by the firmware review of 2026-12-21. Each item is something the code now assumes from a
+data sheet or from library source and that only a board can confirm:
+
+* **If the MCU looks dead, check `+3.3VA` first** (test pad TP8). Both images wait for the
+  analogue supply monitor before anything else: `embassy_stm32::init` enables it and spins on
+  `PWR_SVMSR.VDDA1RDY` with no time limit (embassy-stm32 0.6.0, `src/lib.rs`, the
+  `enable_independent_analog_supply` default). In the bootloader that loop sits before the
+  watchdog is started, so with R28 open or `+3.3VA` absent there is no USB, no defmt line, no
+  LED and no reset: it looks exactly like a dead MCU. SWD still attaches.
+* **Option bytes.** Read `FLASH_OPTR` once with the probe (`0x4002_2040`). The flash map
+  needs `DUALBANK` (bit 21) set and `SWAP_BANK` (bit 20) clear: the staging area and the state
+  slots are addressed as bank 2 from `0x0808_0000`, and embassy-stm32 (built with its
+  `dual-bank` feature) erases by bank and page number without looking at the option bits. ST's
+  production value `0x1FEF_F8AA` has both as needed (RM0456 Rev 7, `FLASH_OPTR`); a part that
+  reads otherwise must be reprogrammed before the first update or the first `SetConfig`.
+* **SCA3300 frame gap.** The driver asks for 40 µs between two frames so that at least one whole
+  30.5 µs timer tick elapses; Murata requires 10 µs with chip select high (Doc 3165 Rev 3,
+  Table 8). On a scope the gap on `CS_ACC1` / `CS_ACC2` should be between 30 and 61 µs plus the
+  SPI set-up time, never under 10 µs.
+* **Triad without AVDD.** `Mags::power_up` now takes one measurement per triad and marks the
+  triad failed when data-ready does not come or the result is zero on every axis. PNI does not
+  say what a `MagI2C` does without AVDD. Open one `AVDD_ENx` line or one switch output
+  and confirm that the triad's bit in `sensors_ok` clears and that the log names it; note which
+  of the two symptoms it was.
+* **Motion gate.** `gyro_peak_dps` is the excursion of the gyro rate from its mean over the shot
+  (`attinav_core::stats::PeakDeviation3`), so the zero-rate offset no longer counts as motion.
+  Stream `IMU_GYRO` at rest and note the offset per axis (±0.5 °/s allowed by TDK DS-000347
+  Rev 1.6, Table 1; 131 LSB per °/s); then check that shots at rest report a peak well under
+  the 0.5 °/s threshold and that a tap on the housing during a shot sets `MOTION`. Known blind
+  spot: a rotation at a steady rate for the whole window is taken for offset.
+* **ADC.** The boot log now carries one line with VDDA and the three coil temperatures, read
+  before the image is confirmed. VDDA should be 11 to 16 mV under `+3V3`. The sampling time is
+  the longest setting, 814 ADC clock cycles at 16 MHz (50.9 µs; the HAL constant is named
+  `CYCLES160_5`, see `sensors.rs`), which makes one `Temps::read` about 13 ms of busy waiting:
+  time it once.
+* **Shot duration** against the estimate the client uses for its progress bar and time-out
+  (`shotDurationMs` / `shotTimeout`: three integrations per sample at 3 · CC / 88 000 s each),
+  at cycle counts 30, 400 and 4000. The rate above CC = 200 is extrapolated from PNI's table;
+  the 600 ms data-ready limit assumes about 136 ms at CC = 4000.
+* **Swap time** of an update, from reset to USB enumeration, and of a deliberately broken image
+  back to the old one. Computed at about 7 s each from the data sheet (`OTA.md`, "Timing"); the
+  bootloader's watchdog allows 32 s and is not refreshed during the swap.
+* **DTR.** The firmware sends nothing on USB until the host asserts DTR. The client now asks for
+  it explicitly when it opens the port; confirm on Windows and macOS that `GetInfo` is answered
+  (Linux asserts DTR on its own).
+* **Flash ECC flags.** `ecc::take_fault` now also clears `ECCC`, because a pending corrected
+  error keeps the flash from reporting an uncorrectable one (RM0456 Rev 7, flash ECC section).
+  Not testable without a torn write; if a store or update problem is ever chased, read
+  `FLASH_ECCR` first.
+* **RM3100 continuous mode** is not used. If it ever is, check the `CMM` value on a board first:
+  PNI's register table says `0x71`, its own example `0x79` (comment on `CMM_CONTINUOUS_XYZ`).
 
 Two smaller points from the review of 2026-12-21, recorded so they are not rediscovered:
 

@@ -28,9 +28,11 @@ fn main() -> ! {
     let p = embassy_stm32::init(embassy_stm32::Config::default());
 
     // Rollback protection starts here, not in the application: a trial image that faults before
-    // it configures its own watchdog would otherwise hang until a power cycle. 32 s covers the
-    // swap of a full partition (about two seconds) with a wide margin; the application re-arms
-    // the same watchdog at 16 s once its sensors are up.
+    // it configures its own watchdog would otherwise hang until a power cycle. 32 s has to cover
+    // the swap of the full partition, which is not refreshed from: about 7 s from the data sheet
+    // (57 pages, two erases and two page programs each, DS13737 Rev 10 Table 86; see OTA.md),
+    // not yet measured. The application re-arms the same watchdog at 16 s at the start of its
+    // board set-up, before it touches the sensors.
     let mut watchdog = embassy_stm32::wdg::IndependentWatchdog::new(p.IWDG, 32_000_000);
     watchdog.unleash();
 

@@ -22,7 +22,7 @@ use static_cell::StaticCell;
 use attinav_core::calibration::{CALIBRATION_MAX_BYTES, Calibration};
 use attinav_core::crc::Crc32;
 use attinav_core::protocol::{DeviceConfig, FW_CHUNK_MAX, FwBegin, FwChunk};
-use attinav_core::store::{HEADER_LEN, Slot, decode_record, encode_record, newer};
+use attinav_core::store::{HEADER_LEN, Slot, decode_record, encode_record, load_order};
 use attinav_core::wire::{Reader, Writer};
 
 use crate::ecc;
@@ -138,22 +138,33 @@ impl Store {
         }
         // Decoding below needs no flash access; release it for the link tasks right away.
         drop(flash);
-        let slot = newer(infos[0], infos[1])?;
-        let idx = usize::from(slot == Slot::B);
-        let (info, payload) = decode_record(&bufs[idx])?;
-        let mut r = Reader::new(payload);
-        let config = DeviceConfig::read(&mut r).ok()?;
-        let cal = Calibration::read(&mut r).ok()?;
-        self.seq = info.seq;
-        self.current = Some(slot);
-        host_info!(
-            "store: loaded record seq {} from slot {:?} (cal id {}, {} sets)",
-            info.seq,
-            slot,
-            cal.id,
-            cal.n_sets
-        );
-        Some((config, cal))
+        // The newer record first; the older one when the newer passes its CRC but does not parse.
+        // The next `save` then goes to the slot of the unreadable record and replaces it.
+        for slot in load_order(infos[0], infos[1]).into_iter().flatten() {
+            let idx = usize::from(slot == Slot::B);
+            let (info, payload) = decode_record(&bufs[idx])?;
+            let mut r = Reader::new(payload);
+            let parsed = DeviceConfig::read(&mut r).and_then(|config| Ok((config, Calibration::read(&mut r)?)));
+            let Ok((config, cal)) = parsed else {
+                host_warn!(
+                    "store: record seq {} in slot {:?} does not parse, skipped",
+                    info.seq,
+                    slot
+                );
+                continue;
+            };
+            self.seq = info.seq;
+            self.current = Some(slot);
+            host_info!(
+                "store: loaded record seq {} from slot {:?} (cal id {}, {} sets)",
+                info.seq,
+                slot,
+                cal.id,
+                cal.n_sets
+            );
+            return Some((config, cal));
+        }
+        None
     }
 
     /// Writes a new record into the other slot and verifies it.
