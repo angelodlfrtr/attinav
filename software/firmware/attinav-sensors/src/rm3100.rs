@@ -32,7 +32,8 @@ pub mod reg {
     pub const REVID: u8 = 0x36;
 }
 
-/// Expected `REVID`.
+/// `REVID` expected from a `MagI2C`. PNI's manual (Doc 1017252, §5.6.3) names the register but
+/// gives no value, so [`Rm3100::probe`] does not require it: the caller compares and reports.
 pub const REVID: u8 = 0x22;
 /// `POLL` value requesting all three axes.
 pub const POLL_XYZ: u8 = 0x70;
@@ -200,14 +201,14 @@ impl<SPI: SpiDevice> Rm3100<SPI> {
         Ok(())
     }
 
-    /// Reads `REVID` and checks it. Returns the value read.
+    /// Reads `REVID` and returns it. Only the two values of a dead bus, `0x00` and `0xFF`, are
+    /// refused: the manual gives no value to require, see [`REVID`].
     pub async fn probe(&mut self) -> Result<u8, Error<SPI::Error>> {
         let mut id = [0u8; 1];
         self.read_regs(reg::REVID, &mut id).await?;
-        if id[0] == REVID {
-            Ok(id[0])
-        } else {
-            Err(Error::BadId(id[0]))
+        match id[0] {
+            0x00 | 0xFF => Err(Error::BadId(id[0])),
+            other => Ok(other),
         }
     }
 
@@ -320,6 +321,22 @@ mod tests {
         let mut dev = Rm3100::new(Mock::new(&expectations));
         assert_eq!(dev.probe().await, Err(Error::BadId(0)));
         assert_eq!(dev.set_cycle_count(10).await, Err(Error::InvalidArgument));
+        dev.release().done();
+    }
+
+    #[tokio::test]
+    async fn unknown_revision_is_accepted() {
+        let expectations = [
+            Transaction::transaction_start(),
+            Transaction::transfer(vec![0x80 | reg::REVID, 0], vec![0, 0x23]),
+            Transaction::transaction_end(),
+            Transaction::transaction_start(),
+            Transaction::transfer(vec![0x80 | reg::REVID, 0], vec![0, 0xFF]),
+            Transaction::transaction_end(),
+        ];
+        let mut dev = Rm3100::new(Mock::new(&expectations));
+        assert_eq!(dev.probe().await, Ok(0x23));
+        assert_eq!(dev.probe().await, Err(Error::BadId(0xFF)));
         dev.release().done();
     }
 }

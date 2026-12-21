@@ -16,7 +16,7 @@ use attinav_core::math::Vec3;
 use attinav_core::pt1000::{self, Divider};
 use attinav_sensors::icm42688::{self, Icm42688};
 use attinav_sensors::multiplex::{self, DataReady};
-use attinav_sensors::rm3100::Rm3100;
+use attinav_sensors::rm3100::{self, Rm3100};
 use attinav_sensors::sca3300::{self, Sca3300};
 
 use crate::board::{QUIET_ASSERTED, SpiDev};
@@ -130,7 +130,10 @@ impl Mags {
         self.energised = true;
         for (i, dev) in self.dev.iter_mut().enumerate() {
             self.ok[i] = match dev.probe().await {
-                Ok(_) => {
+                Ok(id) => {
+                    if id != rm3100::REVID {
+                        host_warn!("mag{}: REVID {} is not the expected {}", i + 1, id, rm3100::REVID);
+                    }
                     let _ = dev.stop().await;
                     dev.set_cycle_count(cycle_count).await.is_ok()
                 }

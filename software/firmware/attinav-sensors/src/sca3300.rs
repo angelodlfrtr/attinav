@@ -271,7 +271,9 @@ impl<SPI: SpiDevice, D: DelayNs> Sca3300<SPI, D> {
     pub async fn init(&mut self, mode: Mode) -> Result<(), Error<SPI::Error>> {
         self.delay.delay_ms(10).await;
         self.send(cmd::SW_RESET).await?;
-        self.delay.delay_ms(1).await;
+        // Doc 3165 Rev 3, Table 11, step 3: at least 3 ms for the memory read before the mode
+        // command, or the part may stay in its default mode 1 with a passing start-up status.
+        self.delay.delay_ms(5).await;
         self.set_mode(mode).await?;
         self.send(cmd::READ_STATUS).await?;
         self.send(cmd::READ_STATUS).await?;
