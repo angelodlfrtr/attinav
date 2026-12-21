@@ -449,6 +449,15 @@ The other three lines have no resistor on the board, by decision:
   (which makes PB8 the FDCAN1 receive pin), the SCH16T's own pull-up releases EXTRESN, so
   the gyro is held in reset only from the moment the firmware drives the line low.
 
+**PB5 (U9 pin 57) is tied to ground, since 2026-12-21.** After reset the STM32U575 can
+switch a 5.1 kΩ pull-down onto PA15 when PB5 is high, and onto PB15 when PB14 is high,
+until `UCPD_DBDIS` is set in `PWR_UCPDR` (dead-battery support of the UCPD peripheral;
+DS13737 Rev 10, Table 26, note 4). PA15 is `QUIET`, an open-drain line pulled up on the
+carrier, and PB5 was a floating no-connect, so `QUIET` could have been asserted through
+every reset and for as long as NRST is held or the ROM bootloader runs. Grounding PB5
+removes the case. PB15 is `ACC_MOSI` and PB14 `ACC_MISO`: the pull-down can appear on
+`ACC_MOSI` during reset and is harmless there, on an input of the sensors.
+
 ### Accelerometer: SCA3300 over ADXL355
 
 Verified from the SCA3300-D01 datasheet Table 2 (Doc. 3165 Rev 3):

@@ -22,6 +22,7 @@ the module depends on, not a design. See also
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q = LDO only; LCSC C5270980), U585RIT6 pin-identical drop-in; **no SMPS, no inductor** | **On-device calibration is a requirement, not a fallback.** The SMPS is a switching regulator — forbidden by the no-buck rule, and moot since the core sleeps during integration. Non-Q preferred; a Q variant is acceptable wired LDO-only per AN5373, since non-Q LQFP-64 (RIT6) is out of stock at LCSC |
 | Gyro | 1× TDK ICM-42688-P + 1× Murata SCH16T-K20 | ICM: motion gating only, not azimuth. SCH16T (added 2026-12): dynamic attitude reference for ROV use — see 1.6 |
 | Dropped | SCHA63T, DRV425, ADXL355, LM94021, crystal, **2× TMP117**, **PMOS `/EN` gate (Q1)** | Reasons in README. TMP117: the SCA3300 die sensor is the correct compensation source. PMOS: the LDO's EN pin does the job |
+| PB5 (U9 pin 57) | **Tied to GND** (2026-12-21) | Left floating, a high level on PB5 can switch a 5.1 kΩ pull-down onto PA15 = `QUIET` after reset (DS13737 Rev 10, Table 26, note 4) — see Phase 4, MCU pin table |
 | 3D scan / LiDAR integration | **Parked** | Carrier-level feature, needs no module changes |
 | Smartphone | **Bench tool + reference source only** | Magnetic screening and IGRF/solar lookup. **No app to be written** — on-device solving makes it redundant, and the cave ecosystem is Android |
 | Surface finish | **OSP** — **never ENIG** | Nickel is ferromagnetic. JLCPCB 6-layer offers only OSP or ENIG, so OSP is both the rule and the only option |
@@ -503,7 +504,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 258 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 259 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -899,7 +900,8 @@ placement later.
         (pin 6) as *Output*, so two parts on SPI2 raise ERC "Output connected to
         Output".~~ Closed: ERC no longer reports it (checked 2026-12-21). Still expected
         and benign: ICM FSYNC (U10 pin 9, bidirectional) tied to GND warns against the GND
-        `PWR_FLAG`; it is the one ERC warning left.
+        `PWR_FLAG`. Since 2026-12-21 a second warning of the same kind stands beside it:
+        PB5 (U9 pin 57, bidirectional) tied to GND, see the MCU pin table.
   - [x] **`interface.kicad_sch`** — 8-pin 1.0 mm FFC, J4 = Molex 200528-0080 (Easy-On,
         right-angle, bottom contact, 8 circuits; LCSC C6074066), footprint
         `Connector_FFC-FPC:Molex_200528-0080_1x08-1MP_P1.00mm_Horizontal`. As placed
@@ -987,6 +989,7 @@ placement later.
       | BOOT0 (10 k pull-down, jumper to +3V3 = DFU) | PH3 | — |
       | Status LED | PA0 | — |
       | Spare on test pads (ADC-capable) | PA1, PA4 | `TP_PA1`, `TP_PA4` |
+      | Tied to ground (UCPD dead-battery input, since 2026-12-21) | PB5 | `GND` |
       | Supplies | VDD ×3 + VBAT ← `+3V3`; VDDA ← `+3.3VA`; VDDUSB ← `+3V3`; VCAP 4.7 µF | — |
 
       The EXTI lines in use are 7, 1 and 0 for the magnetometers and 9 for the IMU, as in
@@ -1005,6 +1008,25 @@ placement later.
       proven. `CS_ACC2` (PC3) and `CS_GYRO` (PC12) are not touched by the bootloader and
       rely on the internal pull-ups of their parts. The full reasoning is in README,
       "Rev B architecture".
+
+      **PB5 (pin 57) tied to GND, 2026-12-21** (fifth review). DS13737 Rev 10, Table 26,
+      note 4: *"After reset, a pull-down resistor (Rd = 5.1 kΩ from UCPD peripheral) can
+      be activated on PA15 and PB15 (UCPD1_CC1, UCPD1_CC2). The pull-down on PA15
+      (UCPD1_CC1) is activated by high level on PB5 (UCPD1_DBCC1). The pull-down on PB15
+      (UCPD1_CC2) is activated by high level on PB14 (UCPD1_DBCC2). This pull-down control
+      (dead battery support on UCPD) can be disabled by setting UCPD_DBDIS = 1 in the
+      PWR_UCPDR register."* PA15 is `QUIET`, open drain with its pull-up on the carrier,
+      and PB5 was a floating no-connect: `QUIET` could have been pulled low, that is
+      asserted, through every reset and for as long as NRST is held or the ROM bootloader
+      runs. With PB5 on ground the pull-down on PA15 cannot be switched on. PB14 and PB15
+      are `ACC_MISO` and `ACC_MOSI`: a 5.1 kΩ pull-down can be present on `ACC_MOSI` during
+      reset when `ACC_MISO` is high, and is harmless there, the line being an input of the
+      sensors. On the firmware side embassy-stm32 is reported (by the reviewer, from
+      `ucpd.rs` of version 0.6.0; not re-read here) to set the disable bit during
+      initialisation by default; the tie covers the time before that. On the board: a
+      0.2 mm F.Cu track from pad 57 north under the package to a GND via at
+      (140.9, 124.3). U9 was deleted and re-created from the schematic for this and
+      refreshed from the library; only pad 57 differs from before.
 
       Note for firmware: the `TEMP_MAGn` dividers are fed from `+3V3` while VREF+ = VDDA =
       `+3.3VA` (11–16 mV lower). Measure ratiometrically against VREFINT, or accept the fixed
@@ -1126,6 +1148,24 @@ coils) needs a reader, so they stay open until the layout review.
 - **Four decoupling capacitors 3.5–4 mm from their pin** are accepted: README,
   "Decoupling distances accepted as placed".
 
+**Fifth review, 2026-12-21.** Result: nothing to change on the board, in the netlist or
+in the footprints; all 524 pads are reached by copper of their own net. The one hardware
+decision it led to is PB5 tied to ground (Phase 4, MCU pin table). Three points were
+recorded and left as they are:
+
+- **C60 reaches U11 pin 18 only through vias and the `+3V3` plane.** C60 (100 nF 0402) has
+  one via per pad, (133.5, 131.35) on GND and (133.5, 133.65) on `+3V3`, and no F.Cu track
+  to the gyro. C59 (1 µF 0603) is 0.68 mm from pin 17, pad edge to pad edge, on a direct
+  F.Cu track that also feeds pin 18. Accepted.
+- **A short ground stub at U14 pads 11 and 12.** After the land pattern moved the pads
+  (Phase 3), the two GND tracks still begin at x = 147.81, so their rounded ends stand
+  0.155 mm beyond the outer edge of the pads. Ground on ground, cosmetic; open.
+- **C42's capacitance under DC bias is unchecked.** C42 is the 4.7 µF capacitor on the
+  MCU's `VCAP` pin (the core regulator's output), a 0603 X7R 16 V, Murata
+  GRM188Z71C475KE21D; DS13737 Rev 10 asks for an external capacitor of 4.7 µF there. Its
+  loss at the `VCAP` voltage has not been computed. C57 (10 µF on the gyro's VREGA) was:
+  at least 6.2 µF at 2.5 V against 4.6 µF required (Sourcing, C59 paragraph). Open.
+
 **Status 2026-12-21:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
 from the edge). **Grid rule:** footprint origins on a 0.5 mm grid by default, 0.25 mm
 where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 51 of
@@ -1150,16 +1190,22 @@ pad 1 (`+3V3`, 0.13 mm of overlap), R39 pad 2 (`CS_MAG3`, 0.02 mm) and R37 pad 2
 `DRDY_MAG3`, the CT track, `AVDD_EN1` and `CS_MAG3`. No via hole lies inside a paste pad
 any more (own parsing of the board file, every via against every SMD pad). The board
 file now
-holds 150 footprints, 1543 track segments and 258 vias, signals on F.Cu and B.Cu only.
+held 150 footprints, 1543 track segments and 258 vias after that. Last, PB5 was tied
+to ground (Phase 4, MCU pin table): U9 was re-created from the schematic and a 0.2 mm
+track and one GND via added. The board file now
+holds 150 footprints, 1546 track segments and 259 vias, signals on F.Cu and B.Cu only.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
-0 errors, 0 unconnected items, 51 design-rule warnings (29 silkscreen over copper, 18
-silkscreen overlap, 1 silkscreen to board edge, 3 footprints that differ from their
-library copy: J1, U10 and now U14) and 118 schematic-parity warnings. U14 differs only
+0 errors, 0 unconnected items, 9 design-rule warnings and 118 schematic-parity warnings.
+The nine: 4 silkscreen over copper (the polarity circles of L1, L4 and L7 over pad 1 of
+TH1, TH2 and TH3, and the board silkscreen line at y = 95 over R17 pad 2), 1 silkscreen
+overlap (that line against U6's rectangle), 1 silkscreen to board edge (the same line),
+and 3 footprints that differ from their library copy (J1, U10, U14). U14 differs only
 in how the refresh wrote its rotated courtyard and silkscreen rectangles (corners
-swapped, same geometry). Eighteen reference texts are visible on F.SilkS: C1, C7, C13,
-U1, U3, U5 and R37–R41, which were re-created or added on 2026-12-20 and 21, and also
-C56–C60, U11 and J1. Hiding them, or deciding which are meant to show, is an open
-cosmetic item. The parity warnings are all "Missing symbol field
+swapped, same geometry). Nineteen reference texts had become visible on F.SilkS on the
+footprints re-created or added on 2026-12-20 and 21 (C1, C7, C13, U1, U3, U5, U9,
+R37–R41) and on C56–C60, U11 and J1, and accounted for 43 further warnings. Eighteen
+were hidden by hand in KiCad on 2026-12-21. **R37's reference text is still visible**,
+the only one on F.SilkS; it raises no DRC warning. The parity warnings are all "Missing symbol field
 'LCSC' in footprint": the BOM fields exist on the symbols and have not been pushed to the
 footprints. One "Update PCB from Schematic" with the field update enabled, in KiCad,
 clears them. Items 6 and 7 above guided the routing but are still to be checked by eye
@@ -1180,17 +1226,18 @@ before fabrication. No board has been built.
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
-- [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 51 design-rule
+- [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 9 design-rule
       warnings and 118 schematic-parity warnings (BOM fields not yet pushed to the
-      footprints, see the Phase 5 status). **ERC: 3 errors, 1 warning.** The errors are
+      footprints, see the Phase 5 status). **ERC: 3 errors, 2 warnings.** The errors are
       QOD tied to VOUT on U1, U3 and U5, a pin type in the stock symbol and not a wiring
       fault; they go when `attinav:TPS22917DBV_QOD` is swapped in (Phase 4, mag sheet).
-      The warning is U10 pin 9 (bidirectional) tied to GND against the `PWR_FLAG`. Open
-      until the symbol is swapped
+      The warnings are U10 pin 9 and U9 pin 57 (PB5), both bidirectional pins tied to
+      GND against the `PWR_FLAG`, accepted. Open until the symbol is swapped
 - [ ] **Independent layout review and sign-off** — not done. The hand routing has been
       checked by DRC, not by a second reader
-- [ ] Hide the reference texts visible on F.SilkS that are not meant to show (eighteen
-      are visible: C1, C7, C13, C56–C60, U1, U3, U5, U11, J1, R37–R41) — cosmetic
+- [ ] Hide the reference texts visible on F.SilkS that are not meant to show — eighteen
+      of nineteen were hidden by hand on 2026-12-21 (C1, C7, C13, C56–C60, J1, R38–R41,
+      U1, U3, U5, U9, U11); **R37 is still visible** — cosmetic
 - [ ] Put U13 back on the library symbol. In `accel.kicad_sch` U13 uses a detached copy
       embedded in the sheet (`lib_name "SCA3300-D01_1"`, with `lib_id
       "attinav:SCA3300-D01"`), while U14 uses the library symbol itself. The pins are
