@@ -3991,10 +3991,6 @@
 		(uuid "1bcac169-3660-4392-8b24-4cefd10b5950")
 	)
 	(no_connect
-		(at 199.39 107.95)
-		(uuid "d14e2aea-8046-49fa-b271-33e779ab8e1d")
-	)
-	(no_connect
 		(at 199.39 110.49)
 		(uuid "3de98490-00a2-4f54-872d-7d6452fb8ff7")
 	)
@@ -5219,6 +5215,13 @@
 			(xy 201.93 123.19)
 		)
 		(uuid "49dc81d9-fa9e-4ec0-a3fb-41960e9dbe4a")
+	)
+	(wire
+		(pts
+			(xy 199.39 107.95)
+			(xy 203.2 107.95)
+		)
+		(uuid "6a6d196d-1e61-4f91-bf39-85b251e56cc1")
 	)
 	(text "STM32U575RGT6 non-Q: internal LDO only, 4.7u on VCAP.\nNo crystal: USB FS on HSI48+CRS, SPI on internal RC."
 		(at 19.304 176.53 0)
@@ -11724,15 +11727,6 @@
 				)
 			)
 		)
-		(instances
-			(project "attinav"
-				(path "/17390514-7eab-48d7-a075-d99e4047bcae/74ed1a70-7190-47d6-a9c3-a5266bd976cf"
-					(reference "R41")
-					(unit 1)
-				)
-			)
-		)
-	
 		(property "LCSC" "-"
 			(at 256.54 139.7 0)
 			(hide yes)
@@ -11768,7 +11762,16 @@
 					(size 1.27 1.27)
 				)
 			)
-		))
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae/74ed1a70-7190-47d6-a9c3-a5266bd976cf"
+					(reference "R41")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(symbol
 		(lib_id "power:+3V3")
 		(at 256.54 135.89 0)
@@ -11825,6 +11828,67 @@
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae/74ed1a70-7190-47d6-a9c3-a5266bd976cf"
 					(reference "#PWR0154")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 203.2 107.95 90)
+		(unit 1)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2e4255d7-e98d-4aa6-a647-ac6c0596ebb3")
+		(property "Reference" "#PWR0155"
+			(at 209.55 107.95 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 207.01 107.95 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 203.2 107.95 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 203.2 107.95 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 203.2 107.95 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae/74ed1a70-7190-47d6-a9c3-a5266bd976cf"
+					(reference "#PWR0155")
 					(unit 1)
 				)
 			)
