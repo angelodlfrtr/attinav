@@ -6755,7 +6755,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "1u/X7R"
+		(property "Value" "1u/X7R/25V"
 			(at 135.89 100.3299 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6766,7 +6766,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 131.1148 95.25 0)
 			(hide yes)
 			(show_name no)
@@ -6814,7 +6814,7 @@
 			)
 		)
 	
-		(property "LCSC" "C528974"
+		(property "LCSC" "C86020"
 			(at 132.08 99.06 0)
 			(hide yes)
 			(effects
@@ -6823,7 +6823,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM155Z71A105KE01D"
+		(property "MPN" "GRM188R71E105KA12D"
 			(at 132.08 99.06 0)
 			(hide yes)
 			(effects
@@ -6841,7 +6841,7 @@
 				)
 			)
 		)
-		(property "Rating" "10 V ±10% X7R"
+		(property "Rating" "25 V X7R, 0603 for DC bias: >= 0.7 uF effective at 3.3 V"
 			(at 132.08 99.06 0)
 			(hide yes)
 			(effects
