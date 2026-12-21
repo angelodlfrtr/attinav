@@ -1234,10 +1234,9 @@ fields pushed to the footprints. Last, TH1, TH2 and TH3 were re-created with the
 dedicated Pt1000 footprint at their old positions; counts and copper are unchanged.
 The figures below hold for the board after that.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
-0 errors, 0 unconnected items, 6 design-rule warnings that stay, and 12 that wait for
-the KiCad editor: the reference texts of TH1, TH2 and TH3 are visible again (6
-silkscreen warnings), and the footprints of TH1–TH3, C1, C7 and C13 do not carry the
-schematic's current `LCSC` field (6 parity warnings).
+0 errors, 0 unconnected items, 6 design-rule warnings and no schematic-parity warning
+(the reference texts of TH1–TH3 hidden again and the `LCSC` fields of TH1–TH3, C1, C7
+and C13 pushed to the footprints by hand in KiCad, 2026-12-21).
 The six: 1 silkscreen over copper (the board silkscreen line at y = 95 over R17 pad 2;
 the polarity circles of L1, L4 and L7 no longer touch the smaller Pt1000 pads), 1 silkscreen
 overlap (that line against U6's rectangle), 1 silkscreen to board edge (the same line),
@@ -1268,7 +1267,7 @@ before fabrication. No board has been built.
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
-- [x] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 9 design-rule
+- [x] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 6 design-rule
       warnings and no schematic-parity warning (BOM fields pushed to the
       footprints the same day, see the Phase 5 status). **ERC: 0 errors, 2 warnings.** The
       warnings are U10 pin 9 and U9 pin 57 (PB5), both bidirectional pins tied to GND
