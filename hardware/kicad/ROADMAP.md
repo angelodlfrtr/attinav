@@ -529,7 +529,7 @@ the `.kicad_pcb`/`.kicad_pro`, so a fresh project does not inherit it.
 | Minimum annular width | 0.075 mm | keep Rev A; JLCPCB via 0.05 min / 0.075 rec. |
 | Minimum through hole | 0.3 mm | keep |
 | Copper to hole clearance | 0.25 mm | keep |
-| Copper to edge clearance | 0.25 mm | keep |
+| Copper to edge clearance | 0.5 mm | raised from 0.25 mm on 2026-12-21; it is what bounds the plane zones, drawn past the outline |
 | Hole to hole clearance | 0.25 mm | keep — but **check PTH-to-PTH ≥ 0.45 mm by eye**; KiCad has one field, JLCPCB has two limits (via 0.2, PTH pad 0.45) |
 
 **Net Classes** — as defined in `attinav.kicad_pro` on 2026-12-20, all JLCPCB-safe
