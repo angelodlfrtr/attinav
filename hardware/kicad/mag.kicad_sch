@@ -4633,7 +4633,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+		(property "Footprint" "attinav:IST_FlipChip_0603_3FC"
 			(at 69.85 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -4644,7 +4644,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.heraeus.com/media/media/group/doc_group/products_1/hst/sot_to/de_15/to_92_d.pdf"
+		(property "Datasheet" "https://www.ist-ag.com/sites/default/files/downloads/DTPFC_E.pdf"
 			(at 69.85 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -5301,7 +5301,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://media.digikey.com/pdf/Data%20Sheets/Knowles%20Acoustics%20PDFs/MLCC_Series_Non-Magnetic.pdf"
 			(at 52.07 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -5323,7 +5323,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1523"
+		(property "LCSC" "-"
 			(at 52.07 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -5334,7 +5334,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402B102K500NT"
+		(property "MPN" "040230500102JXT"
 			(at 52.07 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -5345,7 +5345,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "FH (Fenghua)"
+		(property "Manufacturer" "Knowles (Syfer)"
 			(at 52.07 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -5356,7 +5356,7 @@
 				)
 			)
 		)
-		(property "Rating" "50 V ±10% X7R"
+		(property "Rating" "50 V ±5% X7R, non-magnetic FlexiCap termination"
 			(at 52.07 85.09 0)
 			(hide yes)
 			(show_name no)

@@ -2656,16 +2656,6 @@
 		)
 		(uuid "b7771482-a984-4290-a48b-21a312aa92c0")
 	)
-	(text "Power: 5 V from FFC or USB VBUS, Schottky OR-ed, TVS on each input.\nTPS7A2033 LDO 300 mA, 7 uVrms, high PSRR."
-		(at 21.844 185.166 0)
-		(effects
-			(font
-				(size 1.778 1.778)
-			)
-			(justify left bottom)
-		)
-		(uuid "f3434a7d-53b5-4290-9599-d2f479ab0eb3")
-	)
 	(label "EN"
 		(at 124.46 135.89 270)
 		(effects
@@ -2719,6 +2709,11 @@
 		)
 		(uuid "a779e4a8-4604-4f6a-aa9e-cb1771c18995")
 	)
+  (text "Power: 5 V from FFC or USB VBUS, Schottky OR-ed into 5V_OR, TVS on each input (12 V on FFC, 5 V on VBUS).\nNCP360 over-voltage switch (opens above 5.43-5.9 V, stands 21 V) into +5V. TPS7A2033 LDO 300 mA, 7 uVrms, high PSRR."
+    (at 21.844 185.166 0)
+    (effects (font (size 1.778 1.778)) (justify left bottom))
+    (uuid "02fc933c-73e5-47f2-a4c1-50a1ae783ba0")
+  )
 	(symbol
 		(lib_id "Device:C")
 		(at 161.29 49.53 0)

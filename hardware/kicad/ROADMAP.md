@@ -622,7 +622,8 @@ Distances are measured on the board file, pad copper to the nearest coil body.
 
 **Open — parts inside the "~10 mm from a coil" rule with nickel terminations.** The rule
 (Phase 2, and README "Rev B architecture") asks for non-magnetic capacitors within ~10 mm
-of a coil. As placed, eight capacitors break it, and two load switches sit inside the
+of a coil. As placed, eight capacitors are inside it; seven still carry nickel (C1 became
+a non-magnetic part on 2026-12-21, see the table), and two load switches sit inside the
 same radius. Their nickel is static hard iron, fixed
 to the board and absorbed by calibration, so this is a deviation from the stated rule and
 not a known error source; it stays open until the parts are moved, replaced, or the rule
@@ -632,7 +633,7 @@ is reworded.
 |---|---|---|---|
 | C3, C4, C9, C10, C15, C16 | 100 nF 0402 | 9.1–9.2 mm | No non-magnetic 100 nF was found in 0402. Standard part kept (Samsung CL05B104KO5NNNC). Option: change the footprint to 0603 and fit Knowles 060330160104JXT (LCSC C2170606) |
 | C12 | 10 µF 0603 | 8.5 mm from L8 | No non-magnetic 10 µF was found in any small case. Standard part kept. C6 and C18, which do the same job on the other two triads, are beyond 10 mm |
-| C1 | 1 nF 0402 | 8.9 mm from L8 | A non-magnetic part exists (Vishay VJ0402Y102KCAAC), but no confirmed distributor stock. Standard part kept in the schematic |
+| C1 | 1 nF 0402 | 8.9 mm from L8 | **Closed 2026-12-21:** Knowles 040230500102JXT in the schematic (1 nF, 50 V, ±5 %, X7R, FlexiCap termination on a copper barrier with matte tin, μr = 1.0000 per Knowles' non-magnetic datasheet, issue 18). In distributor stock, not at LCSC: consigned or hand-fitted. C7 and C13 share C1's symbol and take the same part, although they are beyond 10 mm |
 | U1, U3 | TPS22917DBVR load switch, SOT-23-6 | 9.7 mm from L8 (leads; the bodies are at 10.4 mm) | Lead-frame material and finish not checked, so they are counted with the nickel-terminated parts. No alternative looked for. Standard part kept. U5, the same part on triad C, is at 13.8 mm |
 
 **Open — resistors near the coils.** The eighteen 121 Ω series resistors of the coil drive
@@ -648,7 +649,14 @@ Pt1000; these resistors are closer to the coils than any capacitor.
 - **Pt1000 (TH1–TH3, 1.4 mm from a coil):** IST P1K0.0603.3FC.B.S flip chip, thin-film gold
   pads. Two things to settle before ordering: IST has to confirm that the pad stack is
   non-magnetic (the datasheet names no nickel layer but does not say "non-magnetic"), and
-  the chip's land pattern differs slightly from the stock `R_0603` footprint on the board.
+  the order code has to be the one taped sensor side down (154448). The land is settled
+  since 2026-12-21: footprint `attinav:IST_FlipChip_0603_3FC`, two pads 0.45 × 0.70 mm
+  centred at ±0.65 mm. IST's own land (DTPFC_E2.4.2: Z 1.45, G 0.85, X 0.70 mm) is two
+  0.30 × 0.70 mm pads; the footprint keeps its gap and width and extends each pad 0.15 mm
+  outwards, so that a joint can be seen and reworked by hand. The stock `R_0603` pads
+  used until then were 0.80 × 0.95 mm, 3.6 times the area IST draws, which invites the
+  chip to float or tilt in reflow. No silkscreen. The tracks were not touched: their
+  ends fall inside the new pads.
   Not at LCSC: consigned or hand-fitted. Fallback with a nickel barrier, assembled by
   JLCPCB: LCSC C7427332.
 - **RM3100 parts and the SCH16T-K20:** consigned.
@@ -688,8 +696,7 @@ Pt1000; these resistors are closer to the coils than any capacitor.
 
 **To fix at order time.**
 
-- The `Datasheet` field of TH1–TH3 points at a Heraeus TO-92 document, not at the IST
-  flip chip. Left as it is until the Pt1000 is finally chosen.
+- The `Datasheet` field of TH1–TH3 points at IST's flip-chip document since 2026-12-21.
 - R41 (4.7 kΩ, UNI-ROYAL 0402WGF4701TCE): LCSC C25900 (Basic), entered 2026-12-21.
 - **Debug cable for J1: order the Tag-Connect TC2030-CTX-NL.** The footprint on the board
   is the stock `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical` (pads only, no
@@ -756,7 +763,7 @@ assume.
       within ~10 mm of a coil.** PNI's rule is to keep capacitors — tantalums especially —
       *away* from the coils, so decoupling belongs at the MagI2C. Standard MLCCs are fine
       there. **Still open (2026-12-21):** eight capacitors ended up 8.5–9.2 mm from a coil
-      and no non-magnetic part was found for seven of them; two load switches (U1, U3)
+      and no non-magnetic part was found for seven of them (the eighth, C1, has one); two load switches (U1, U3)
       are at 9.7 mm — see
       [Sourcing](#sourcing--bom-state-2026-12-20).
 - [ ] Confirm the assembler can use **halide-free solder paste** — PNI requires it for the
@@ -809,7 +816,7 @@ project tables. Only the physical-part check below remains.
 | MagI2C | `attinav:RM3100_MagI2C` (28 pins, Table 4-1) | `attinav:PNI_MagI2C_MLF-28_4x4mm_P0.4mm_NoEP` | Stock QFN-28 P0.4 lead geometry (0.25×0.825); EP omitted per UM Fig 3-7. Pin 1 top-left, CCW — matches PNI |
 | SCA3300-D01 | `attinav:SCA3300-D01` (Table 6) | `attinav:Murata_SCA3300-D01` | Doc 3165 Rev 3 Fig 10 and Doc 2702 Rev 5 Fig 6: lands 0.61×0.98, pitch 1.0, **7.87 over the outer edges of the two rows** (row centres 6.89 apart). **Corrected 2026-12-21:** the footprint had the row *centres* 7.87 apart, see below |
 | ICM-42688-P | `attinav:ICM-42688-P` (DS v1.9 Table 10) | **stock** `Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y` | 4-3-4-3 CCW matches TDK D1=1.5 / E1=1.0; no centre pad (TDK: must not be soldered). **Verify the pin-1 corner against DS Fig 5 at placement** |
-| Pt1000 | **stock** `Sensor_Temperature:PT1000` | stock 0603/0805 per the chosen non-magnetic package | — |
+| Pt1000 | **stock** `Sensor_Temperature:PT1000` | `attinav:IST_FlipChip_0603_3FC`, from IST's land drawing | — |
 | STM32U575RGT6 (U585RIT6 drop-in), TPS7A20, TMP117 | stock `MCU_ST_STM32U5:STM32U575RGTx` (same pinout as `STM32U585RITx`), `TPS7A20xxxDBV`, `TMP117xxDRV` | stock LQFP-64, SOT-23-5, WSON-6 1.5×1.5 | verified present in the installed libraries |
 
 Checked three ways: Konnect readback of pads and pins, `kicad-cli fp/sym export` (KiCad's own
@@ -846,7 +853,7 @@ dimension error:
 | `Tag-Connect_TC2030-IDC-NL` (J1) | Tag-Connect TC2030 drawing |
 
 Not compared: the LED land (`LED_0603`, KT-0603YG), the chip passives (stock KiCad 0402,
-0603 and 0805 lands) and the Pt1000 land, which is already an open item (Sourcing). One
+0603 and 0805 lands). The Pt1000 land was drawn from IST's document on 2026-12-21 (Sourcing). One
 difference was noted and left: the solder-mask expansion is 0 on the board
 (`pad_to_mask_clearance 0`, no pad carries its own margin), where PNI draws 0.125 mm per
 side around the coil lands; the fabricator's default expansion applies. This comparison
@@ -1157,8 +1164,8 @@ coils) needs a reader, so they stay open until the layout review.
   speed (rise and fall up to 17 ns at 50 pF, DS13737 Rev 10 Table 96), and no SPI
   transaction runs while a triad integrates. Nothing is measured; if the edges turn out
   to matter the bus has no footprint to take a resistor.
-- **The six 100 nF, C1 and C12 stay 8.5–9.2 mm from a coil**, inside the 10 mm rule, with
-  nickel terminations, and the load switches U1 and U3 stay at 9.7 mm: see
+- **The six 100 nF and C12 stay 8.5–9.2 mm from a coil**, inside the 10 mm rule, with
+  nickel terminations (C1, also inside, is a non-magnetic part since 2026-12-21), and the load switches U1 and U3 stay at 9.7 mm: see
   [Sourcing](#sourcing--bom-state-2026-12-20).
 - **No test points on the chip selects.** SCK, MOSI, MISO of both buses and the DRDY
   lines have pads; a chip select can be probed at its pull-up resistor or at the part.
@@ -1223,11 +1230,16 @@ holds 153 footprints, 1566 track segments and 264 vias, signals on F.Cu and B.Cu
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
-fields pushed to the footprints. The figures below hold for the board with the switch.
+fields pushed to the footprints. Last, TH1, TH2 and TH3 were re-created with the
+dedicated Pt1000 footprint at their old positions; counts and copper are unchanged.
+The figures below hold for the board after that.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
-0 errors, 0 unconnected items, 9 design-rule warnings and no schematic-parity warning.
-The nine: 4 silkscreen over copper (the polarity circles of L1, L4 and L7 over pad 1 of
-TH1, TH2 and TH3, and the board silkscreen line at y = 95 over R17 pad 2), 1 silkscreen
+0 errors, 0 unconnected items, 6 design-rule warnings that stay, and 12 that wait for
+the KiCad editor: the reference texts of TH1, TH2 and TH3 are visible again (6
+silkscreen warnings), and the footprints of TH1–TH3, C1, C7 and C13 do not carry the
+schematic's current `LCSC` field (6 parity warnings).
+The six: 1 silkscreen over copper (the board silkscreen line at y = 95 over R17 pad 2;
+the polarity circles of L1, L4 and L7 no longer touch the smaller Pt1000 pads), 1 silkscreen
 overlap (that line against U6's rectangle), 1 silkscreen to board edge (the same line),
 and 3 footprints that differ from their library copy (J1, U10, U14). U14 differs only
 in how the refresh wrote its rotated courtyard and silkscreen rectangles (corners
@@ -1319,13 +1331,13 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 | **Hand-routed layout not independently reviewed** (2026-12-20) | An error DRC cannot see (return paths under the coils, coil polarity, a wrong footprint) reaches fabrication | Review and sign-off before ordering (Phase 6); physical-part check of the footprints (Phase 3) |
 | **Accelerometer residual of 0.61 mg after temperature calibration is an allocation** | Both the azimuth and the inclination budget rest on it; at 1 mg neither target is met | Multi-temperature calibration; measure on the first boards before claiming any accuracy |
 | **Mounting stress and MCU heat at the accelerometers** | Offset shift with screw torque; temperature difference between U13 and U14 | U14 is 4.45 mm from hole H3, the MCU 3.8 mm from U14 and 3.4 mm from U13. Watch at bring-up; not solved |
-| **Nickel-terminated parts inside the 10 mm coil rule** | Static hard iron: calibrated out, but against the stated rule, and it adds to what calibration has to absorb | Open: eight capacitors at 8.5–9.2 mm, load switches U1 and U3 at 9.7 mm, eighteen 121 Ω resistors at 3–7 mm. See [Sourcing](#sourcing--bom-state-2026-12-20) |
+| **Nickel-terminated parts inside the 10 mm coil rule** | Static hard iron: calibrated out, but against the stated rule, and it adds to what calibration has to absorb | Open: seven capacitors at 8.5–9.2 mm (C1 is non-magnetic since 2026-12-21), load switches U1 and U3 at 9.7 mm, eighteen 121 Ω resistors at 3–7 mm. See [Sourcing](#sourcing--bom-state-2026-12-20) |
 | **A 5 V surge can exceed the LDO's input rating** (closed on the schematic and board 2026-12-21, unproven on hardware) | TPS7A20 `VIN`: 6.0 V recommended, 6.5 V absolute maximum (SBVS338H). A TVS with a 5 V stand-off breaks down at 6.40–7.1 V and clamps at 9.2 V: it cannot keep a surge within that maximum | Over-voltage switch U12 (NCP360SNT1G) between the Schottky OR node and the LDO: opens above 5.43–5.9 V within 1.5 µs, stands 21 V; D6 became a 12 V TVS so that a wrong supply on the FFC (up to 12 V, continuously) leaves the board off and undamaged. **Not covered:** more than about 6 V sustained on `VBUS` (D8 and U7 conduct); the LDO's `EN` pin, which comes straight from FFC pin 6 and has the same 6.5 V limit; the first 1.5 µs of a fast edge, left to C28. **Consequences:** the carrier's 5 V rail must stay below 5.4 V at the connector or the board may switch off; 0.1–0.2 V less headroom at 0.5 A; the switch draws 24 µA typical, 35 µA maximum, from 5 V even with `EN` low. To check at bring-up: the trip voltage, and a hot-plug with a scope on `+5V` |
 | **Absolute sign of the magnetometer axes not settled by PNI's documents** | A wrong sign on all three axes: the solver refuses the triads, or the azimuth is 180° out | Handedness is fixed by the layout (Y coils corrected 2026-12-20). Sign check on the first board before any calibration (README, "Magnetometer coil polarity"); if all three axes are inverted the fix is a sign in firmware |
 | **SPI contention in the ROM bootloader** | U13 selected while the MCU drives MISO, if the bootloader's SPI2 slave drives it | R41 pulls `CS_ACC1` up. `CS_ACC2` and `CS_GYRO` rely on internal pull-ups; the gyro is out of reset until the firmware runs. Probable, not proven; watch the supply current in DFU mode at bring-up |
 | **Vias under the MagI2C die pad** (U2, U4, U6) | A `+3V3` or `CS_MAGn` via ring touching the exposed die pad: a triad that does not answer, or a `+3V3` fault | Layout kept, by decision. The fabrication order must ask for these vias filled and capped with solder mask over them; check the fab's confirmation, and look for it first if a triad is dead at bring-up |
 | **A project footprint that does not match its part** | Open joints or a respin | The SCA3300 land pattern was wrong until 2026-12-21 and had passed every check then listed. On 2026-12-21 every footprint on the board except the LED, the chip passives and the Pt1000 was compared with its package drawing by an independent pass and matched (Phase 3). The comparison with the parts in hand before ordering is still owed |
-| **Pt1000 pad stack and land pattern unconfirmed** | A magnetic part 1.4 mm from each Sen-Z coil, or a poor solder joint | Ask IST; check the footprint against the part; fallback part named in Sourcing |
+| **Pt1000 pad stack unconfirmed** | A magnetic part 1.4 mm from each Sen-Z coil | Ask IST; fallback part named in Sourcing. The land pattern is settled (dedicated footprint from IST's drawing, 2026-12-21); check it against the first parts received |
 | **Murata / PNI lead times** | Schedule | Order early, order spares |
 | **Scope creep into a full instrument** | Project never finishes | **Module is the deliverable.** Carrier and laser stay out of scope |
 
