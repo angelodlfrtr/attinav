@@ -11,7 +11,7 @@
 //! | 7..0   | CRC-8 of bits 31..8  | CRC-8 of bits 31..8               |
 //!
 //! Responses are **pipelined**: the frame returned while sending command *n* answers command
-//! *n − 1*. `RS` is `01` in normal operation, `00` during start-up, `10` while a self-test runs,
+//! *n − 1*. `RS` is `01` in normal operation, `00` during start-up, `10` is not in use,
 //! `11` on error (details then in the `STATUS` register).
 //!
 //! Mode 4 (±1.5 g, 10 Hz low-pass, 5400 LSB/g) is the survey mode; it needs 100 ms to settle after
@@ -72,8 +72,8 @@ pub enum ReturnStatus {
     Startup = 0,
     /// Normal operation, no flags.
     Normal = 1,
-    /// Self-test running.
-    SelfTest = 2,
+    /// Not in use (Doc 3165 Rev 3, Table 16).
+    Unused = 2,
     /// Error flag active (read `STATUS`).
     Error = 3,
 }
@@ -83,7 +83,7 @@ impl ReturnStatus {
         match b & 0x03 {
             0 => Self::Startup,
             1 => Self::Normal,
-            2 => Self::SelfTest,
+            2 => Self::Unused,
             _ => Self::Error,
         }
     }
@@ -93,11 +93,11 @@ impl ReturnStatus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Mode {
-    /// ±3 g, 88 Hz, 2700 LSB/g.
+    /// ±3 g, 70 Hz, 2700 LSB/g.
     Mode1,
-    /// ±6 g, 88 Hz, 1350 LSB/g.
+    /// ±6 g, 70 Hz, 1350 LSB/g.
     Mode2,
-    /// ±1.5 g, 88 Hz, 5400 LSB/g.
+    /// ±1.5 g, 70 Hz, 5400 LSB/g.
     Mode3,
     /// ±1.5 g, 10 Hz, 5400 LSB/g (survey mode).
     Mode4,
@@ -300,7 +300,7 @@ impl<SPI: SpiDevice, D: DelayNs> Sca3300<SPI, D> {
     /// Reads X, Y, Z, temperature and status in one pipelined burst of six frames.
     ///
     /// Fails with [`Error::Status`] if any response carries `RS = 11` (error) or `RS = 00`
-    /// (still starting up); a self-test in progress is tolerated.
+    /// (still starting up); the unused value `10` is tolerated.
     pub async fn read(&mut self) -> Result<Sample, Error<SPI::Error>> {
         self.send(cmd::READ_ACC_X).await?;
         let x = self.exchange(cmd::READ_ACC_Y, cmd::READ_ACC_X).await?;

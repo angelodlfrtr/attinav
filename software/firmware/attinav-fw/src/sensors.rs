@@ -135,7 +135,19 @@ impl Mags {
                         host_warn!("mag{}: REVID {} is not the expected {}", i + 1, id, rm3100::REVID);
                     }
                     let _ = dev.stop().await;
-                    dev.set_cycle_count(cycle_count).await.is_ok()
+                    // REVID has no documented value, so the positive proof that a MagI2C answers
+                    // on this chip select is a register that reads back what was written.
+                    match dev.set_cycle_count(cycle_count).await {
+                        Ok(()) => match dev.read_cycle_count().await {
+                            Ok(read) if read == cycle_count => true,
+                            Ok(read) => {
+                                host_warn!("mag{}: cycle count reads {} after writing {}", i + 1, read, cycle_count);
+                                false
+                            }
+                            Err(_) => false,
+                        },
+                        Err(_) => false,
+                    }
                 }
                 Err(e) => {
                     host_warn!("mag{}: probe failed {:?}", i + 1, e);

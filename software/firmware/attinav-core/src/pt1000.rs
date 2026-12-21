@@ -1,10 +1,12 @@
 //! Coil thermometers: Pt1000 in a divider read by the MCU ADC.
 //!
 //! Circuit (mag sheet, one per triad): `+3V3 ── 10 kΩ 0.1 % ── TEMP_MAGx (ADC) ── Pt1000 ── GND`.
-//! The ADC reference is `VDDA = +3.3VA`, about 60 mV below `+3V3`, so the divider is *not*
-//! ratiometric to the reference: the firmware measures `VDDA` through `VREFINT` and uses the
-//! nominal `+3V3` for the divider top. The residual error (LDO tolerance ≈ 1 %) is ≈ 0.7 °C of
-//! absolute offset, irrelevant for a gain-tempco model that is itself fitted against this reading.
+//! The ADC reference is `VDDA = +3.3VA`, which sits 11 to 16 mV below `+3V3` (4.7 Ω at 2.4 to
+//! 3.4 mA), so the divider is *not* ratiometric to the reference: the firmware measures `VDDA`
+//! through `VREFINT` and uses the nominal `+3V3` for the divider top. A supply 1 % away from
+//! nominal moves the computed resistance by about 1.1 % (11 Ω, close to 3 °C): an absolute
+//! offset, constant for a given board, which the gain-tempco model tolerates because it is
+//! fitted against this same reading. The reading is not an absolute temperature to that accuracy.
 
 /// Divider description.
 #[derive(Clone, Copy, Debug, PartialEq)]
