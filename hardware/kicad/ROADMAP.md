@@ -614,8 +614,8 @@ Every schematic symbol that stands for a part now carries `MPN`, `Manufacturer`,
 and `Rating` fields (118 of 150 symbols; the other 32 are holes, solder jumpers, test pads
 and the Tag-Connect pad pattern, which have no part). **The schematic fields are the
 source of truth**; the scratch BOM they were prepared from is not kept, and differs from
-them on purpose for D2 and R1/R9/R17. The fields have not been pushed to the footprints
-yet, which is what the 118 schematic-parity warnings of the DRC report (Phase 5 status).
+them on purpose for D2 and R1/R9/R17. The fields were pushed to the footprints with
+"Update PCB from Schematic" on 2026-12-21, which cleared the 118 schematic-parity warnings.
 This section records the choices that are not obvious from the schematic, and what is
 still open.
 Distances are measured on the board file, pad copper to the nearest coil body.
@@ -1195,7 +1195,7 @@ to ground (Phase 4, MCU pin table): U9 was re-created from the schematic and a 0
 track and one GND via added. The board file now
 holds 150 footprints, 1546 track segments and 259 vias, signals on F.Cu and B.Cu only.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
-0 errors, 0 unconnected items, 9 design-rule warnings and 118 schematic-parity warnings.
+0 errors, 0 unconnected items, 9 design-rule warnings and no schematic-parity warning.
 The nine: 4 silkscreen over copper (the polarity circles of L1, L4 and L7 over pad 1 of
 TH1, TH2 and TH3, and the board silkscreen line at y = 95 over R17 pad 2), 1 silkscreen
 overlap (that line against U6's rectangle), 1 silkscreen to board edge (the same line),
@@ -1205,10 +1205,10 @@ swapped, same geometry). Nineteen reference texts had become visible on F.SilkS 
 footprints re-created or added on 2026-12-20 and 21 (C1, C7, C13, U1, U3, U5, U9,
 R37–R41) and on C56–C60, U11 and J1, and accounted for 43 further warnings. All nineteen
 were hidden by hand in KiCad on 2026-12-21; no reference text is left
-on F.SilkS. The parity warnings are all "Missing symbol field
-'LCSC' in footprint": the BOM fields exist on the symbols and have not been pushed to the
-footprints. One "Update PCB from Schematic" with the field update enabled, in KiCad,
-clears them. Items 6 and 7 above guided the routing but are still to be checked by eye
+on F.SilkS. The 118 parity warnings were all "Missing symbol field
+'LCSC' in footprint"; one "Update PCB from Schematic" with the field update enabled, on
+2026-12-21, cleared them and changed no copper, pad net or placement (compared with the board before).
+Items 6 and 7 above guided the routing but are still to be checked by eye
 before fabrication. No board has been built.
 
 ---
@@ -1227,8 +1227,8 @@ before fabrication. No board has been built.
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
 - [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 9 design-rule
-      warnings and 118 schematic-parity warnings (BOM fields not yet pushed to the
-      footprints, see the Phase 5 status). **ERC: 3 errors, 2 warnings.** The errors are
+      warnings and no schematic-parity warning (BOM fields pushed to the
+      footprints the same day, see the Phase 5 status). **ERC: 3 errors, 2 warnings.** The errors are
       QOD tied to VOUT on U1, U3 and U5, a pin type in the stock symbol and not a wiring
       fault; they go when `attinav:TPS22917DBV_QOD` is swapped in (Phase 4, mag sheet).
       The warnings are U10 pin 9 and U9 pin 57 (PB5), both bidirectional pins tied to
