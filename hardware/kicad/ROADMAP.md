@@ -1203,9 +1203,9 @@ and 3 footprints that differ from their library copy (J1, U10, U14). U14 differs
 in how the refresh wrote its rotated courtyard and silkscreen rectangles (corners
 swapped, same geometry). Nineteen reference texts had become visible on F.SilkS on the
 footprints re-created or added on 2026-12-20 and 21 (C1, C7, C13, U1, U3, U5, U9,
-R37–R41) and on C56–C60, U11 and J1, and accounted for 43 further warnings. Eighteen
-were hidden by hand in KiCad on 2026-12-21. **R37's reference text is still visible**,
-the only one on F.SilkS; it raises no DRC warning. The parity warnings are all "Missing symbol field
+R37–R41) and on C56–C60, U11 and J1, and accounted for 43 further warnings. All nineteen
+were hidden by hand in KiCad on 2026-12-21; no reference text is left
+on F.SilkS. The parity warnings are all "Missing symbol field
 'LCSC' in footprint": the BOM fields exist on the symbols and have not been pushed to the
 footprints. One "Update PCB from Schematic" with the field update enabled, in KiCad,
 clears them. Items 6 and 7 above guided the routing but are still to be checked by eye
@@ -1235,9 +1235,9 @@ before fabrication. No board has been built.
       GND against the `PWR_FLAG`, accepted. Open until the symbol is swapped
 - [ ] **Independent layout review and sign-off** — not done. The hand routing has been
       checked by DRC, not by a second reader
-- [ ] Hide the reference texts visible on F.SilkS that are not meant to show — eighteen
-      of nineteen were hidden by hand on 2026-12-21 (C1, C7, C13, C56–C60, J1, R38–R41,
-      U1, U3, U5, U9, U11); **R37 is still visible** — cosmetic
+- [x] Hide the reference texts visible on F.SilkS that are not meant to show — all
+      nineteen were hidden by hand on 2026-12-21 (C1, C7, C13, C56–C60, J1,
+      R37–R41, U1, U3, U5, U9, U11)
 - [ ] Put U13 back on the library symbol. In `accel.kicad_sch` U13 uses a detached copy
       embedded in the sheet (`lib_name "SCA3300-D01_1"`, with `lib_id
       "attinav:SCA3300-D01"`), while U14 uses the library symbol itself. The pins are
