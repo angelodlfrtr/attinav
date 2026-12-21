@@ -10373,7 +10373,7 @@
 				)
 			)
 		)
-		(property "LCSC" "-"
+		(property "LCSC" "C25900"
 			(at 256.54 139.7 0)
 			(hide yes)
 			(show_name no)
@@ -10406,7 +10406,7 @@
 				)
 			)
 		)
-		(property "Rating" "±1% thick film (LCSC number to confirm at order)"
+		(property "Rating" "±1% thick film"
 			(at 256.54 139.7 0)
 			(hide yes)
 			(show_name no)

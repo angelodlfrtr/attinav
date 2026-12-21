@@ -504,7 +504,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 259 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 264 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -656,15 +656,30 @@ Pt1000; these resistors are closer to the coils than any capacitor.
   around 3.1 V barely lights through 1 kΩ from 3.3 V.
 - **C28** on `+5V`: 10 µF X5R 25 V (Samsung CL10A106MA8NRNC), not the 10 V X7R used for the
   other 10 µF positions.
-- **TVS D6, D8:** the Vishay SMF5V0A, not the Littelfuse SMF5.0A. Both have the same
-  voltages, but Vishay specifies 5 µA maximum leakage at 5 V (Doc 86330 Rev 1.1) where
-  Littelfuse specifies 400 µA. The schematic carries `SMF5V0A-E3-08` with a link to
-  Vishay document 85881; the figures quoted here were read in Doc 86330 Rev 1.1, the
-  `-M` series, and the `D_SMF` footprint was compared with the package drawing of that
-  same document on 2026-12-21. The part ordered is the `-E3` series: the package is the
-  same DO-219AB, but the electrical table has to be read in the `-E3` document when the
-  open risk "A 5 V surge can exceed the LDO's input rating" is decided, and the ordering
-  code checked against it at order time.
+- **TVS D8 (on `VBUS`):** the Vishay SMF5V0A-E3-08, not the Littelfuse SMF5.0A. Both
+  have the same voltages, but Vishay specifies 5 µA maximum leakage at 5 V where
+  Littelfuse specifies 400 µA. Read in the `-E3` document on 2026-12-21 (Vishay Doc 85881
+  Rev 2.4): breakdown 6.40–7.1 V at 10 mA, clamp 9.2 V at 21.7 A. It stays a 5 V part
+  because `VBUS` also feeds U7 (USBLC6-2SC6), which conducts a little above 6 V.
+- **TVS D6 (on `5V_FFC`): SMF12A-E3-08** since 2026-12-21 (LCSC C1972963, Extended).
+  Stand-off 12 V, breakdown 13.3–14.7 V at 1 mA, clamp 19.9 V at 10.1 A (same document),
+  below the 21 V the over-voltage switch U12 stands on its input. A 5 V TVS there would
+  conduct continuously, and burn, on a carrier that delivers 9 or 12 V by mistake; the
+  12 V part does not, and U12 simply stays open. The SMF13A clamps at 21.5 V, too high.
+  The symbol is still the library's `Diode:SMF5V0A` with the value changed; same `D_SMF`
+  footprint, compared with the package drawing on 2026-12-21.
+- **Over-voltage switch U12: onsemi NCP360SNT1G** (TSOP-5, LCSC C603707, Extended),
+  added 2026-12-21 between the Schottky OR node (`5V_OR`) and `+5V`. Read in NCP360/D
+  Rev. 11: input 21 V maximum, over-voltage lockout 5.43 / 5.675 / 5.9 V with 100 mV
+  hysteresis, under-voltage lockout 3.0 V, turn-off 0.8 µs typical and 1.5 µs maximum,
+  turn-on 4 ms typical and 15 ms maximum, 105 mV typical and 200 mV maximum drop at
+  500 mA, 24 µA typical and 35 µA maximum supply current, 1 µF required on IN and on OUT
+  (C61, C62: 1 µF X7R 25 V 0603, Murata GRM188R71E105KA12D, LCSC C86020). `EN` (active
+  low) is tied to ground, `FLAG` is left open: the MCU is not powered when the switch is
+  open. The pass transistor has a body diode from OUT to IN, which is why the two
+  Schottkys stay. The footprint is `Package_TO_SOT_SMD:SOT-23-5`, as for U8: KiCad's
+  `TSOP-5_1.65x3.05mm_P0.95mm` has pads 0.51 mm long that leave no toe at the maximum
+  lead span, and onsemi's own land (case 483) is 1.0 × 0.7 mm pads on rows 2.4 mm apart.
   **For the assembler:** the TVS symbol names its pins A1 and A2, not A and K, so nothing
   in the schematic says which end is the cathode. Pin 1 (A1) is on the 5 V input and
   pin 2 (A2) on ground, and pad 1 of the `D_SMF` footprint is the cathode end. Check the
@@ -675,7 +690,7 @@ Pt1000; these resistors are closer to the coils than any capacitor.
 
 - The `Datasheet` field of TH1–TH3 points at a Heraeus TO-92 document, not at the IST
   flip chip. Left as it is until the Pt1000 is finally chosen.
-- R41 (4.7 kΩ, UNI-ROYAL 0402WGF4701TCE) has no LCSC number yet.
+- R41 (4.7 kΩ, UNI-ROYAL 0402WGF4701TCE): LCSC C25900 (Basic), entered 2026-12-21.
 - **Debug cable for J1: order the Tag-Connect TC2030-CTX-NL.** The footprint on the board
   is the stock `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical` (pads only, no
   part), but the pads are wired 1 `+3V3`, 2 `SWDIO`, 3 `NRST`, 4 `SWCLK`, 5 `GND`, 6 `SWO`
@@ -760,8 +775,9 @@ assume.
       internal die sensor (18.9 LSB/°C, 0.053 °C) is the correct source for accelerometer
       compensation, so the two per-accel TMP117s are dropped.
 - [x] **USB ESD protection and TVS on 5 V in** — previously missing. On the schematic as
-      USBLC6-2SC6 on the data pair and an SMF5V0A on each 5 V input (the TPD4E05U06 idea
-      was dropped with the USB-C receptacle).
+      USBLC6-2SC6 on the data pair and a TVS on each 5 V input (SMF5V0A on `VBUS`,
+      SMF12A on `5V_FFC`; the TPD4E05U06 idea was dropped with the USB-C receptacle),
+      followed since 2026-12-21 by the over-voltage switch U12 (NCP360SNT1G).
 - [ ] Source **non-magnetic M2 hardware** — brass, titanium or nylon.
 - [ ] **Screen candidate hardware and materials with a smartphone magnetometer.** Any app
       exposing the raw sensor works; A/B against a known-non-magnetic reference rather
@@ -1051,9 +1067,10 @@ placement later.
         table of expected raw signs is in README, "Magnetometer coil polarity". PNI's
         documents do not settle the absolute sign
 - [x] **Power path — `power.kicad_sch`, done 2026-11-01.** `5V_FFC` and USB `VBUS` are
-      **Schottky OR-ed** (2× PMEG2010AEH, SOD-123F) into `+5V`, **TVS on each input**
-      (2× SMF5V0A; they do not keep a surge inside the LDO's rating — open, see the
-      [risk register](#risk-register)), then **TPS7A2033PDBVR** (300 mA, 7 µVrms, high
+      **Schottky OR-ed** (2× PMEG2010AEH, SOD-123F) into `5V_OR`, **TVS on each input**
+      (SMF12A on `5V_FFC`, SMF5V0A on `VBUS`), then, since 2026-12-21, the **over-voltage
+      switch NCP360SNT1G** (U12, opens above 5.43–5.9 V; see the
+      [risk register](#risk-register)) into `+5V`, then **TPS7A2033PDBVR** (300 mA, 7 µVrms, high
       PSRR, 6.0 V recommended and 6.5 V absolute maximum in; LCSC
       C2862740 — genuine TI only, two clones share its `2AZF` marking) → `+3V3`.
       10 µF in / 10 µF + 1 µF out. **`EN` high = on**, 100 kΩ pull-down (board off when the
@@ -1160,11 +1177,10 @@ recorded and left as they are:
 - **A short ground stub at U14 pads 11 and 12.** After the land pattern moved the pads
   (Phase 3), the two GND tracks still begin at x = 147.81, so their rounded ends stand
   0.155 mm beyond the outer edge of the pads. Ground on ground, cosmetic; open.
-- **C42's capacitance under DC bias is unchecked.** C42 is the 4.7 µF capacitor on the
-  MCU's `VCAP` pin (the core regulator's output), a 0603 X7R 16 V, Murata
-  GRM188Z71C475KE21D; DS13737 Rev 10 asks for an external capacitor of 4.7 µF there. Its
-  loss at the `VCAP` voltage has not been computed. C57 (10 µF on the gyro's VREGA) was:
-  at least 6.2 µF at 2.5 V against 4.6 µF required (Sourcing, C59 paragraph). Open.
+- **C42 on `VCAP` checked on 2026-12-21: fine.** C42 is the 4.7 µF capacitor on the
+  MCU's `VCAP` pin (the core regulator's output), a 0603 X7R 16 V ±10 %, Murata
+  GRM188Z71C475KE21D. DS13737 Rev 10 (p. 151) asks for 4.7 µF ±20 %, ESR below 20 mΩ,
+  rated 10 V or more. The part loses 1.9 % at 1.21 V and its ESR is 5.5 mΩ. Closed.
 
 **Status 2026-12-21:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
 from the edge). **Grid rule:** footprint origins on a 0.5 mm grid by default, 0.25 mm
@@ -1193,7 +1209,24 @@ file now
 held 150 footprints, 1543 track segments and 258 vias after that. Last, PB5 was tied
 to ground (Phase 4, MCU pin table): U9 was re-created from the schematic and a 0.2 mm
 track and one GND via added. The board file now
-holds 150 footprints, 1546 track segments and 259 vias, signals on F.Cu and B.Cu only.
+held 150 footprints, 1546 track segments and 259 vias. On 2026-12-21 the over-voltage
+switch was added in the south-east corner: U12 at (157.25, 147.75), C61 at
+(157.25, 144.5) and C62 at (158.75, 144.5). The OR node (`5V_OR`) kept the old `+5V`
+copper from the two Schottkys and reaches U12 on B.Cu, north and east of H2; the
+switched `+5V` returns on B.Cu to a via on the C28–TP6 track, because the `EN` track
+closes the corner on F.Cu. To make room, TP2, TP3 and TP4 moved 2.5 mm west, to
+(149.0, 148.0), (151.5, 148.25) and (154.0, 148.25), with their three tracks. D5 and D7
+were re-created from the schematic at their old positions, since the tool does not
+re-net a routed pad. The closest non-ground copper to H2 is unchanged (2.60 mm, H14).
+The board file now
+holds 153 footprints, 1566 track segments and 264 vias, signals on F.Cu and B.Cu only.
+With these parts the DRC gives 0 errors and 0 unconnected items, and 25 warnings more
+than the nine described below, none on copper: the reference texts of D5, D7, U12, C61
+and C62 are visible on F.SilkS (16 silkscreen warnings), D5 and D7 differ from their
+library copy (2), and seven footprints lack the schematic's current `LCSC` field (C61,
+C62, D5, D6, D7, R41, U12). All three need the KiCad editor: hide the five texts, run
+"Update Footprints from Library" on D5 and D7, and "Update PCB from Schematic" with the
+field update enabled. The figures below are those of the board before the switch.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
 0 errors, 0 unconnected items, 9 design-rule warnings and no schematic-parity warning.
 The nine: 4 silkscreen over copper (the polarity circles of L1, L4 and L7 over pad 1 of
@@ -1290,7 +1323,7 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 | **Accelerometer residual of 0.61 mg after temperature calibration is an allocation** | Both the azimuth and the inclination budget rest on it; at 1 mg neither target is met | Multi-temperature calibration; measure on the first boards before claiming any accuracy |
 | **Mounting stress and MCU heat at the accelerometers** | Offset shift with screw torque; temperature difference between U13 and U14 | U14 is 4.45 mm from hole H3, the MCU 3.8 mm from U14 and 3.4 mm from U13. Watch at bring-up; not solved |
 | **Nickel-terminated parts inside the 10 mm coil rule** | Static hard iron: calibrated out, but against the stated rule, and it adds to what calibration has to absorb | Open: eight capacitors at 8.5–9.2 mm, load switches U1 and U3 at 9.7 mm, eighteen 121 Ω resistors at 3–7 mm. See [Sourcing](#sourcing--bom-state-2026-12-20) |
-| **A 5 V surge can exceed the LDO's input rating** (open) | TPS7A20 `VIN`: 6.0 V recommended, 6.5 V absolute maximum (SBVS338H). The SMF5V0A breaks down at 6.40–7.1 V (10 mA) and clamps at 9.2 V at 21.7 A, 10/1000 µs (Vishay Doc 86330 Rev 1.1). On paper the TVS does not keep a surge within the absolute maximum | Not solved. The PMEG2010AEH Schottky and the 10 µF between TVS and LDO help and guarantee nothing. No TVS with a 5 V stand-off can do better: it has to break down above the rail. Real options: an LDO with a higher input rating; an over-voltage protection switch ahead of the LDO; series impedance between the TVS and the LDO |
+| **A 5 V surge can exceed the LDO's input rating** (closed on the schematic and board 2026-12-21, unproven on hardware) | TPS7A20 `VIN`: 6.0 V recommended, 6.5 V absolute maximum (SBVS338H). A TVS with a 5 V stand-off breaks down at 6.40–7.1 V and clamps at 9.2 V: it cannot keep a surge within that maximum | Over-voltage switch U12 (NCP360SNT1G) between the Schottky OR node and the LDO: opens above 5.43–5.9 V within 1.5 µs, stands 21 V; D6 became a 12 V TVS so that a wrong supply on the FFC (up to 12 V, continuously) leaves the board off and undamaged. **Not covered:** more than about 6 V sustained on `VBUS` (D8 and U7 conduct); the LDO's `EN` pin, which comes straight from FFC pin 6 and has the same 6.5 V limit; the first 1.5 µs of a fast edge, left to C28. **Consequences:** the carrier's 5 V rail must stay below 5.4 V at the connector or the board may switch off; 0.1–0.2 V less headroom at 0.5 A; the switch draws 24 µA typical, 35 µA maximum, from 5 V even with `EN` low. To check at bring-up: the trip voltage, and a hot-plug with a scope on `+5V` |
 | **Absolute sign of the magnetometer axes not settled by PNI's documents** | A wrong sign on all three axes: the solver refuses the triads, or the azimuth is 180° out | Handedness is fixed by the layout (Y coils corrected 2026-12-20). Sign check on the first board before any calibration (README, "Magnetometer coil polarity"); if all three axes are inverted the fix is a sign in firmware |
 | **SPI contention in the ROM bootloader** | U13 selected while the MCU drives MISO, if the bootloader's SPI2 slave drives it | R41 pulls `CS_ACC1` up. `CS_ACC2` and `CS_GYRO` rely on internal pull-ups; the gyro is out of reset until the firmware runs. Probable, not proven; watch the supply current in DFU mode at bring-up |
 | **Vias under the MagI2C die pad** (U2, U4, U6) | A `+3V3` or `CS_MAGn` via ring touching the exposed die pad: a triad that does not answer, or a `+3V3` fault | Layout kept, by decision. The fabrication order must ask for these vias filled and capped with solder mask over them; check the fab's confirmation, and look for it first if a triad is dead at bring-up |
