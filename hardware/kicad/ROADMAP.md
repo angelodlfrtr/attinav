@@ -1220,13 +1220,10 @@ were re-created from the schematic at their old positions, since the tool does n
 re-net a routed pad. The closest non-ground copper to H2 is unchanged (2.60 mm, H14).
 The board file now
 holds 153 footprints, 1566 track segments and 264 vias, signals on F.Cu and B.Cu only.
-With these parts the DRC gives 0 errors and 0 unconnected items, and 25 warnings more
-than the nine described below, none on copper: the reference texts of D5, D7, U12, C61
-and C62 are visible on F.SilkS (16 silkscreen warnings), D5 and D7 differ from their
-library copy (2), and seven footprints lack the schematic's current `LCSC` field (C61,
-C62, D5, D6, D7, R41, U12). All three need the KiCad editor: hide the five texts, run
-"Update Footprints from Library" on D5 and D7, and "Update PCB from Schematic" with the
-field update enabled. The figures below are those of the board before the switch.
+Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
+left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
+C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
+fields pushed to the footprints. The figures below hold for the board with the switch.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
 0 errors, 0 unconnected items, 9 design-rule warnings and no schematic-parity warning.
 The nine: 4 silkscreen over copper (the polarity circles of L1, L4 and L7 over pad 1 of
