@@ -189,7 +189,8 @@ columns, headed 43 mm and 25 mm, did not all follow from the formula.
 
 **So: dowels locate, screws only clamp.** And — correcting the earlier floorplan — the
 dowels go at **opposite ends of the long axis**, not straddling the accelerometers. As
-placed they are H1 and H2, on a diagonal, 52.2 mm apart.
+placed they are H1 and H2, on a diagonal, 52.2 mm apart. Whatever bears on the board at
+the four holes is limited to 5.0 mm across (requirement H14).
 Straddling the accelerometers across the 40 mm width gives L = 28 mm with the hole pattern
 used, which even with a reamed fit lands at 0.025°, consuming most of the allocation for no
 reason.
@@ -329,6 +330,7 @@ so the constraints are not lost, and hand it to whoever builds the instrument.
 | H10 | Carrier honours the **`QUIET` line**: no BLE TX, backlight fixed, laser off, converters at fixed load | Pulsed currents are *not* calibratable |
 | H11 | Tripod boss (if fitted) **at the rear**, brass or direct-in-aluminium, **never a steel insert** | And note the tripod's own screw is usually steel — a *variable* source |
 | H12 | Module **bonded or captive** after calibration, not removable | Calibration is assembly-specific |
+| H14 | **Screw head, washer or standoff at the four board holes no larger than 5.0 mm across**; insulating (nylon) washer advised. Holes are 2.1 mm NPTH for M2 | The closest copper that is not ground is 2.60 mm from the centre of H2 (`5V_FFC`, B.Cu), 2.78 mm from H3 (`+3.3VA`, F.Cu) and H4 (`5V_FFC` via); nothing within 3.2 mm of H1 (measured 2026-12-21, after `FFC_QUIET` and `FFC_EN` were routed away from H2). 5.0 mm leaves at least 0.1 mm, to copper under solder mask. Nothing larger |
 | H13 | **FFC strain-relieved at the AHRS end** (adhesive dab or chassis clamp) and **routed rearward only** | Residual cable tension pulls on the bonded board; the cable carries the 5 V supply current and must never cross the coil zone |
 
 ### H1 — the eddy-current problem
@@ -584,7 +586,8 @@ Distances are measured on the board file, pad copper to the nearest coil body.
 
 **Open — parts inside the "~10 mm from a coil" rule with nickel terminations.** The rule
 (Phase 2, and README "Rev B architecture") asks for non-magnetic capacitors within ~10 mm
-of a coil. As placed, eight capacitors break it. Their nickel is static hard iron, fixed
+of a coil. As placed, eight capacitors break it, and two load switches sit inside the
+same radius. Their nickel is static hard iron, fixed
 to the board and absorbed by calibration, so this is a deviation from the stated rule and
 not a known error source; it stays open until the parts are moved, replaced, or the rule
 is reworded.
@@ -594,6 +597,7 @@ is reworded.
 | C3, C4, C9, C10, C15, C16 | 100 nF 0402 | 9.1–9.2 mm | No non-magnetic 100 nF was found in 0402. Standard part kept (Samsung CL05B104KO5NNNC). Option: change the footprint to 0603 and fit Knowles 060330160104JXT (LCSC C2170606) |
 | C12 | 10 µF 0603 | 8.5 mm from L8 | No non-magnetic 10 µF was found in any small case. Standard part kept. C6 and C18, which do the same job on the other two triads, are beyond 10 mm |
 | C1 | 1 nF 0402 | 8.9 mm from L8 | A non-magnetic part exists (Vishay VJ0402Y102KCAAC), but no confirmed distributor stock. Standard part kept in the schematic |
+| U1, U3 | TPS22917DBVR load switch, SOT-23-6 | 9.7 mm from L8 (leads; the bodies are at 10.4 mm) | Lead-frame material and finish not checked, so they are counted with the nickel-terminated parts. No alternative looked for. Standard part kept. U5, the same part on triad C, is at 13.8 mm |
 
 **Open — resistors near the coils.** The eighteen 121 Ω series resistors of the coil drive
 lines sit 3–7 mm from the coils and are standard thick-film parts with a nickel barrier.
@@ -621,12 +625,30 @@ Pt1000; these resistors are closer to the coils than any capacitor.
   Littelfuse specifies 400 µA. The schematic carries `SMF5V0A-E3-08` with a link to
   Vishay document 85881; the figures quoted here were read in Doc 86330, the `-M` series,
   so check the ordering code against the document at order time.
+  **For the assembler:** the TVS symbol names its pins A1 and A2, not A and K, so nothing
+  in the schematic says which end is the cathode. Pin 1 (A1) is on the 5 V input and
+  pin 2 (A2) on ground, and pad 1 of the `D_SMF` footprint is the cathode end. Check the
+  rotation of D6 and D8 in the pick-and-place file against the footprint's cathode mark at
+  DFM.
 
 **To fix at order time.**
 
 - The `Datasheet` field of TH1–TH3 points at a Heraeus TO-92 document, not at the IST
   flip chip. Left as it is until the Pt1000 is finally chosen.
 - R41 (4.7 kΩ, UNI-ROYAL 0402WGF4701TCE) has no LCSC number yet.
+- **C59 is a 0603 since 2026-12-21.** It decouples the SCH16T's 3.3 V pin 17, where Murata
+  asks for 0.7 µF minimum (1 µF nominal, 1.3 µF maximum; Doc 11624 Rev 3, Table 81). The
+  1 µF 0402 X7R 10 V first chosen (GRM155Z71A105KE01D) loses 27.8 % at 3.3 V in Murata's
+  own characteristic data (typical, 1 kHz, 1 Vrms, 25 °C), which gives 0.63 µF with the
+  −10 % tolerance and the 0–40 °C drift; no 1 µF 0402 in Murata's range has a real margin
+  (the best, GRM155D71E105KE11, reaches 0.716 µF). C59 is now GRM188R71E105KA12D (1 µF,
+  25 V, X7R, 0603, LCSC C86020): 0.82 to 1.01 µF at 3.3 V on the same computation. It sits
+  at (134.75, 132.5), 0.25 mm west of the old position, to clear U11's courtyard.
+  The same 0402 part stays on VREGD (C56, 1.5 V bias: 0.82 to 1.04 µF) and the 10 µF 0603
+  on VREGA (C57, 2.5 V bias: at least 6.2 µF against 4.6 µF). These figures are at the
+  maker's measuring level; at the millivolt level a decoupling capacitor really sees,
+  Murata's impedance model gives lower values for every part, and the gyro datasheet does
+  not say which reading it means. Ageing is not included.
 
 ### Consignment
 
@@ -663,8 +685,9 @@ assume.
 - [ ] Source **non-magnetic MLCCs** (Cu/Ag termination) **only where a capacitor must sit
       within ~10 mm of a coil.** PNI's rule is to keep capacitors — tantalums especially —
       *away* from the coils, so decoupling belongs at the MagI2C. Standard MLCCs are fine
-      there. **Still open (2026-12-20):** eight capacitors ended up 8.5–9.2 mm from a coil
-      and no non-magnetic part was found for seven of them — see
+      there. **Still open (2026-12-21):** eight capacitors ended up 8.5–9.2 mm from a coil
+      and no non-magnetic part was found for seven of them; two load switches (U1, U3)
+      are at 9.7 mm — see
       [Sourcing](#sourcing--bom-state-2026-12-20).
 - [ ] Confirm the assembler can use **halide-free solder paste** — PNI requires it for the
       sensor coils, for both reflow and cleaning. Non-negotiable and easy to miss.
@@ -802,7 +825,20 @@ placement later.
         Y coil connections swapped on 2026-12-20 to follow PNI Figure 4-4 — see README,
         "Magnetometer coil polarity"),
         **REXT 33 kΩ** to GND, 2× 100 nF on DVDD + 10 µF bulk, **AVDD via TPS22917DBV load
-        switch** (CT 1 nF, QOD open, EN = sheet pin `AVDD_EN`) with **solder-jumper bypass**,
+        switch** (U1, U3, U5; EN = sheet pin `AVDD_EN`) with **solder-jumper bypass**.
+        **Changed 2026-12-21, replacing "CT 1 nF to GND, QOD open":** the 1 nF CT
+        capacitors C1, C7, C13 go from CT to `+3V3`, the switch's VIN, as TI's pin table
+        asks (SLVSDW8B: "Connect capacitor from this pin to VIN"), and QOD (pin 5) is tied
+        to VOUT (pin 6), which TI allows in order to use the internal discharge
+        resistance: `AVDD_SW` is now actively discharged when the firmware cuts a triad.
+        Side effect: ERC reports "Pins of type Open collector and Power output are
+        connected" on U1, U3 and U5, because the stock symbol
+        `Power_Management:TPS22917DBV` types QOD as open collector. The connection is the
+        one TI describes. The project symbol `attinav:TPS22917DBV_QOD` (same pin
+        positions, QOD passive) is in `components/attinav/attinav.kicad_sym`; swapping it
+        in with eeschema's "Change Symbols" clears the three errors. Not done yet: the
+        tool cannot replace a symbol on a sheet instantiated three times without
+        reshuffling the references. Then
         1 µF + 100 nF on AVDD, **PT1000 (0603) + 10 kΩ 0.1 % divider → sheet pin `TEMP`**.
         Sheet pins: `SCLK MOSI MISO SSN DRDY AVDD_EN TEMP`. Root nets: `SPI_SCLK/MOSI/MISO`
         shared, `CS_MAGn DRDY_MAGn AVDD_ENn TEMP_MAGn` per instance (dangling until the MCU
@@ -981,24 +1017,32 @@ coils) needs a reader, so they stay open until the layout review.
   transaction runs while a triad integrates. Nothing is measured; if the edges turn out
   to matter the bus has no footprint to take a resistor.
 - **The six 100 nF, C1 and C12 stay 8.5–9.2 mm from a coil**, inside the 10 mm rule, with
-  nickel terminations: see [Sourcing](#sourcing--bom-state-2026-12-20).
+  nickel terminations, and the load switches U1 and U3 stay at 9.7 mm: see
+  [Sourcing](#sourcing--bom-state-2026-12-20).
 - **No test points on the chip selects.** SCK, MOSI, MISO of both buses and the DRDY
   lines have pads; a chip select can be probed at its pull-up resistor or at the part.
 - **Four decoupling capacitors 3.5–4 mm from their pin** are accepted: README,
   "Decoupling distances accepted as placed".
 
-**Status 2026-12-20:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
+**Status 2026-12-21:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
 from the edge). **Grid rule:** footprint origins on a 0.5 mm grid by default, 0.25 mm
 where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 52 of
 them on the 0.5 mm grid. **Routing done by hand, not independently signed off**: the
 earlier routing was removed when the placement and the MCU pin map changed, and every net
 was routed again the same day; later that day the two accelerometers were moved, their
 neighbourhood re-routed and the four chip-select pull-ups added, then the Y coils were
-turned and R41 added. The board file now holds 150 footprints, 1522 track segments and
-259 vias, signals on F.Cu and B.Cu only. `kicad-cli pcb drc` with refilled zones, every
-severity and the schematic-parity test: 0 errors, 0 unconnected items, 31 design-rule
-warnings (29 silkscreen, 2 footprints that differ from their library copy: J1 and U10)
-and 118 schematic-parity warnings. The parity warnings are all "Missing symbol field
+turned and R41 added. On 2026-12-21 the CT capacitors of the load switches were re-netted
+to `+3V3` and QOD tied to VOUT: C1, C7, C13, U1, U3 and U5 were deleted and re-created
+from the schematic at the same positions (the board update refuses to re-net a pad on a
+routed net), and each CT capacitor now has a `+3V3` via 0.67 mm west of its pad 1, where
+the GND via was. `FFC_QUIET` and `FFC_EN` were routed away from H2. The board file now
+holds 150 footprints, 1520 track segments and 259 vias, signals on F.Cu and B.Cu only.
+`kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
+0 errors, 0 unconnected items, 50 design-rule warnings (47 silkscreen, 1 silkscreen to
+board edge, 2 footprints that differ from their library copy: J1 and U10) and 118
+schematic-parity warnings. The silkscreen count rose because the re-created parts, like
+R37–R41, show their reference text on F.SilkS; hiding those eleven texts in KiCad is an
+open cosmetic item. The parity warnings are all "Missing symbol field
 'LCSC' in footprint": the BOM fields exist on the symbols and have not been pushed to the
 footprints. One "Update PCB from Schematic" with the field update enabled, in KiCad,
 clears them. Items 6 and 7 above guided the routing but are still to be checked by eye
@@ -1019,12 +1063,18 @@ before fabrication. No board has been built.
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
-- [x] ERC + DRC clean — 2026-12-20: DRC 0 errors, 0 unconnected items, 31 design-rule
+- [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 50 design-rule
       warnings and 118 schematic-parity warnings (BOM fields not yet pushed to the
-      footprints, see the Phase 5 status); ERC 0 errors, 1 warning (pin to pin)
+      footprints, see the Phase 5 status). **ERC: 3 errors, 1 warning.** The errors are
+      QOD tied to VOUT on U1, U3 and U5, a pin type in the stock symbol and not a wiring
+      fault; they go when `attinav:TPS22917DBV_QOD` is swapped in (Phase 4, mag sheet).
+      The warning is U10 pin 9 (bidirectional) tied to GND against the `PWR_FLAG`. Open
+      until the symbol is swapped
 - [ ] **Independent layout review and sign-off** — not done. The hand routing has been
       checked by DRC, not by a second reader
-- [ ] Decide the open sourcing items (capacitors and resistors with nickel terminations
+- [ ] Hide the eleven reference texts now visible on F.SilkS (C1, C7, C13, U1, U3, U5,
+      R37–R41) — cosmetic
+- [ ] Decide the open sourcing items (capacitors, resistors and load switches with nickel
       near the coils, Pt1000 pad stack) — see
       [Sourcing](#sourcing--bom-state-2026-12-20)
 
@@ -1070,7 +1120,7 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 | **Hand-routed layout not independently reviewed** (2026-12-20) | An error DRC cannot see (return paths under the coils, coil polarity, a wrong footprint) reaches fabrication | Review and sign-off before ordering (Phase 6); physical-part check of the footprints (Phase 3) |
 | **Accelerometer residual of 0.61 mg after temperature calibration is an allocation** | Both the azimuth and the inclination budget rest on it; at 1 mg neither target is met | Multi-temperature calibration; measure on the first boards before claiming any accuracy |
 | **Mounting stress and MCU heat at the accelerometers** | Offset shift with screw torque; temperature difference between U13 and U14 | U14 is 4.45 mm from hole H3, the MCU 3.8 mm from U14 and 3.4 mm from U13. Watch at bring-up; not solved |
-| **Nickel-terminated parts inside the 10 mm coil rule** | Static hard iron: calibrated out, but against the stated rule, and it adds to what calibration has to absorb | Open: eight capacitors at 8.5–9.2 mm, eighteen 121 Ω resistors at 3–7 mm. See [Sourcing](#sourcing--bom-state-2026-12-20) |
+| **Nickel-terminated parts inside the 10 mm coil rule** | Static hard iron: calibrated out, but against the stated rule, and it adds to what calibration has to absorb | Open: eight capacitors at 8.5–9.2 mm, load switches U1 and U3 at 9.7 mm, eighteen 121 Ω resistors at 3–7 mm. See [Sourcing](#sourcing--bom-state-2026-12-20) |
 | **A 5 V surge can exceed the LDO's input rating** (open) | TPS7A20 `VIN`: 6.0 V recommended, 6.5 V absolute maximum (SBVS338H). The SMF5V0A breaks down at 6.40–7.1 V (10 mA) and clamps at 9.2 V at 21.7 A, 10/1000 µs (Vishay Doc 86330 Rev 1.1). On paper the TVS does not keep a surge within the absolute maximum | Not solved. The PMEG2010AEH Schottky and the 10 µF between TVS and LDO help and guarantee nothing. No TVS with a 5 V stand-off can do better: it has to break down above the rail. Real options: an LDO with a higher input rating; an over-voltage protection switch ahead of the LDO; series impedance between the TVS and the LDO |
 | **Absolute sign of the magnetometer axes not settled by PNI's documents** | A wrong sign on all three axes: the solver refuses the triads, or the azimuth is 180° out | Handedness is fixed by the layout (Y coils corrected 2026-12-20). Sign check on the first board before any calibration (README, "Magnetometer coil polarity"); if all three axes are inverted the fix is a sign in firmware |
 | **SPI contention in the ROM bootloader** | U13 selected while the MCU drives MISO, if the bootloader's SPI2 slave drives it | R41 pulls `CS_ACC1` up. `CS_ACC2` and `CS_GYRO` rely on internal pull-ups; the gyro is out of reset until the firmware runs. Probable, not proven; watch the supply current in DFU mode at bring-up |

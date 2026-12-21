@@ -81,8 +81,10 @@ $MC 60 --groups 8                  # reduced coverage
 
 Known invariants: body `X` is the laser axis, found by the roll invariance within a group (the
 accelerometer-1 matrix is full minus one roll-gauge element, never upper-triangular); every
-sensor is a right-handed triad (determinants stay positive); frame conventions live in
-`survey.rs` and must not be restated elsewhere.
+sensor is a right-handed triad as the solver sees it (determinants stay positive; it rejects
+a determinant ≤ 0). The SCA3300's own axes are a left-handed set, so `attinav-fw/src/sensors.rs`
+(`Accels::read`) negates the Z of both accelerometers before anything else uses it. Frame
+conventions live in `survey.rs` and must not be restated elsewhere.
 
 ## Hardware tooling
 

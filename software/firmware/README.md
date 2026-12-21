@@ -118,9 +118,12 @@ its host tests check it.
 * **Coils unpowered outside an acquisition.** AVDD of the three triads is on only during a shot,
   a calibration shot or a magnetometer stream; the registers are retained on DVDD. AVDD is not
   cycled per sample: an idle `MagI2C` does not drive its coils, the TPS22917 needs about 4 ms to
-  turn on with its 1 nF slew capacitor and PNI gives no analogue start-up time, so cycling it
+  turn on with its 1 nF slew capacitor (TI SLVSDW8B §7.6: 3.8 µs/pF typical at 3.6 V,
+  given for the capacitor between CT and VIN, which is how it is wired since 2026-12-21) and PNI gives no analogue start-up time, so cycling it
   inside a shot would add a settle time and a possible power-on transient to every one of the 300
   measurements without making anything quieter. After a power-on the first round is discarded.
+  When the firmware cuts a triad the switch now discharges `AVDD_SW` through its internal
+  resistance (QOD tied to VOUT, 2026-12-21).
 * **Slow edges.** SCK, MOSI and the chip selects run at the lowest GPIO speed (see `board.rs`).
 
 Timing at the defaults (cycle count 400, 100 samples), from the datasheet rate of
@@ -186,8 +189,19 @@ built. Things to verify on the first board, in order: USB enumeration and defmt 
 sensor identity bits in `Info.sensors_ok`, Pt1000 readings against a thermometer, the raw sign of
 every magnetometer axis on every triad (nose north and level: X > 0, Y ≈ 0, Z > 0; the full table
 and what each failure means are in `hardware/kicad/README.md`, "Magnetometer coil polarity" — do
-this before any calibration, which would silently absorb two inverted axes), raw streaming
+this before any calibration, which would silently absorb two inverted axes), the sign of the
+accelerometer Z (board flat, component side up, at rest: the device Z of both SCA3300 reads
+about +1 g by the datasheet, Murata Doc 3165 Rev 3 Table 9, and the value the firmware hands to
+the solver and puts on the wire reads about −1 g, because `Accels::read` negates Z to make the
+part's left-handed axes right-handed; if it reads +1 g the negation is wrong), raw streaming
 noise at cycle count 400, a shot with `NO_QUIET`, then a full calibration. For the acquisition
 sequence: the real duration of a round, that the first sample after the coils are powered does not
 differ from the later ones (settle time and discarded round), SPI signal integrity at the lowest
 GPIO speed, and the level of `UART_RX` with no carrier attached.
+
+Two smaller points from the review of 2026-12-21, recorded so they are not rediscovered:
+
+* `IMU_INT` (ICM-42688 INT1, PC9) is read with no pull resistor, so the line floats until the
+  IMU has been configured to drive it. Left as it is; to be looked at on the first board.
+* `VREFINT_CAL` sits at an odd address in system memory. It was read as an aligned `u16`; it is
+  now read unaligned (`sensors.rs`, `Temps::new`). Fixed, not yet run on hardware.

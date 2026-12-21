@@ -318,6 +318,13 @@ device rejects a `Calibration` that is not (`BadPayload`).
 Frame conventions: body frame `X` forward along the laser, `Y` right, `Z` down; world frame NED
 with `N` = magnetic north. See `attinav-core/src/survey.rs`.
 
+**Raw accelerometer counts carry the negated device Z.** The SCA3300's own axes are a left-handed
+set (Murata Doc 3165 Rev 3, Figure 8 and Table 9), and the firmware negates Z when it reads the
+part, before anything else uses the sample. Every raw accelerometer vector on the wire is
+therefore `(X, Y, −Z)` of the device: `ShotRaw.mean` and `Sample.raw` for sensor tags 3 and 4,
+and `CalShotReport.acc`. With the board flat and the component side up, the reported raw Z of
+both accelerometers is about −1 g. The IMU accelerometer (tag 6) is not changed.
+
 ### `ShotRaw` (41 bytes)
 
 | offset | size | field        |                                                          |
@@ -489,7 +496,7 @@ Survey leg:
 
 ```
 → SetTime(now)          ← Ack Ok
-→ Shot{WANT_RAW}        ← ShotResult, ShotRaw ×5        (≈ 1.5 s at the defaults)
+→ Shot{WANT_RAW}        ← ShotResult, ShotRaw ×5        (≈ 4.3 s at the defaults)
 ```
 
 Calibration (14 groups × 4 rolls):

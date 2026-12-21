@@ -8,7 +8,8 @@ This distinction drives almost every decision below.
 
 **Status (2026-12-20):** Rev A reviewed 2026-09-20; three functional bugs found (see
 [Rev A defects](#rev-a-defects)). Rev B is drawn: the schematic is complete and the board is
-placed and fully routed by hand (KiCad DRC: 0 errors, 0 unconnected items). The layout has
+placed and fully routed by hand (KiCad DRC: 0 errors, 0 unconnected items; ERC: 3 errors
+that come from a symbol pin type, see ROADMAP Phase 6). The layout has
 not been independently signed off, and no Rev B board has been built or powered. Every
 figure in the error budget below is a datasheet value or an allocation; none is measured.
 The plan and the as-built state are in [ROADMAP.md](ROADMAP.md).
@@ -416,7 +417,7 @@ The RM3100 is a **discrete chipset, not a single package**:
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q: LDO only, VCAP; LCSC C5270980). **STM32U585RIT6 is pin-identical** (adds crypto accelerators and 1 MB flash) and stays the drop-in upgrade | 1 | see below — the section is written for the U585; everything applies to the U575 except the crypto peripherals |
 | Regulator | **TPS7A2033PDBVR** (300 mA, 7 µVrms, high PSRR; LCSC C2862740, genuine TI only), **EN pin = the FFC `EN` line, high = on**, 100 k pull-down, bench jumper to `+5V` | 1 | **Never a buck** — switching current near a magnetometer is a field source. Replaces Rev A's PMOS gate. Analog rail `+3.3VA` by an **RC split (4.7 Ω + 22 µF), not a ferrite bead** (no magnetic material); the mag AVDD switches stay on `+3V3`. Inputs: `5V_FFC` and USB `VBUS` **Schottky OR-ed** (PMEG2010AEH). One regulator only — the MagI2C's 0.1 V AVDD/DVDD tracking rule forbids separate regulators |
 | Protection | **USBLC6-2SC6** on the USB data pair (the port is a JST SH pigtail header, not a steel-shelled USB-C receptacle) + **TVS on both 5 V inputs** (SMF5V0A on `5V_FFC` and on `VBUS`) | 1 + 2 | Both at the rear, both silicon — no magnetic concern. Previously missing. **Open risk:** the TVS clamps at 9.2 V, above the LDO's 6.5 V absolute maximum — see the [risk register](ROADMAP.md#risk-register) |
-| Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations. **Not met on the board as placed (open item):** eight standard nickel-terminated MLCCs sit 8.5–9.2 mm from a coil — see [ROADMAP → Sourcing](ROADMAP.md#sourcing--bom-state-2026-12-20) |
+| Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations. **Not met on the board as placed (open item):** eight standard nickel-terminated MLCCs sit 8.5–9.2 mm from a coil, and two load switches (U1, U3) 9.7 mm — see [ROADMAP → Sourcing](ROADMAP.md#sourcing--bom-state-2026-12-20) |
 
 **Dropped:** SCHA63T (€200 for gyro performance that contributes nothing to static
 precision, and its accelerometer is superseded by the SCA3300). DRV425 (see above).
@@ -496,7 +497,9 @@ On the board U13 is at rotation 0 and U14 at rotation 90: **U14 is rotated 90° 
 Z relative to U13.** Consequences:
 
 - Both parts have their Z axis on the board normal. The sight axis (the board's long axis)
-  lies along one in-plane axis on U13 and along the other in-plane axis on U14, so the
+  lies along the device X axis of U13 and along the device Y axis of U14 (read from the
+  pad positions and Murata Doc 3165 Rev 3, Figure 8 and Table 9: U13's +X points to the
+  nose and its +Y to the right; U14's +Y points to the nose and its +X to the left). The
   X/Y rule above holds for both.
 - An error common to the same-named in-plane axis of both parts (X of both, or Y of both)
   acts along different board directions and shows up as a disagreement between them
@@ -504,7 +507,16 @@ Z relative to U13.** Consequences:
 - **The Z axes are parallel.** A Z error common to both parts stays common: the steep-shot
   case above is not improved by this arrangement.
 
-Costs nothing; calibration absorbs the frames.
+Costs nothing. Calibration absorbs the rotation between the two parts and the body frame.
+**It does not absorb a mirror, and the SCA3300's own axes are a left-handed set**: seen
+from the lid with pin 1 top left, +X runs from the pin 1–6 side to the pin 7–12 side, +Y
+from pin 1 to pin 6, and +Z comes out of the lid, so X × Y points into the board while +Z
+points out of it (Doc 3165 Rev 3, Figure 8 and Table 9). The solver accepts right-handed
+triads only (it rejects a determinant ≤ 0). The mirror is therefore fixed in firmware,
+not by calibration: `attinav-fw/src/sensors.rs` (`Accels::read`) negates the Z of both
+accelerometers. With that, U13's axes are the body frame itself (X forward, Y right, Z
+down) and U14's differ from it by a 90° rotation. The check for the first board is in
+the bring-up order of `software/firmware/README.md`.
 
 **As placed (2026-12-20).** U13 at (129.0, 108.75), rotation 0; U14 at (151.75, 108.75),
 rotation 90; the ICM-42688-P between them. Murata's assembly instructions for the SCA3300
@@ -672,6 +684,13 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
 3. **Non-magnetic hardware**: brass, titanium or nylon M2. Rev A's H1/H2 sit 12.3 mm
    from the magnetometer — a steel screw there is a large hard-iron source *and* a
    removable one that voids calibration when retorqued or swapped.
+   **Rev B mounting rule (2026-12-21):** the four holes are 2.1 mm, unplated, for M2. A
+   screw head, washer or standoff must be **no larger than 5.0 mm across** (2.5 mm
+   radius), and an insulating (nylon) washer is advised. The closest copper that is not
+   ground is 2.60 mm from the centre of H2 (`5V_FFC` on B.Cu), 2.78 mm from H3 (`+3.3VA`
+   on F.Cu) and from H4 (a `5V_FFC` via), and nothing within 3.2 mm of H1. A 5.0 mm part
+   leaves at least 0.1 mm to that copper, which is under solder mask; nothing larger
+   fits.
 4. **Spread the 3 coil sets as widely as the board allows** — simultaneously the
    gradiometer baseline and the mutual-coupling mitigation.
 5. **Time-multiplex the three RM3100s.** They actively drive their coils, so the firmware
@@ -696,10 +715,12 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    accelerometers, which it would otherwise warm. Murata advises against a ground plane
    under the package: *"A ground plane under the component is not recommended due to
    possible electromagnetic interference effect to the SCH16T series component (ground
-   vias and lines can be freely routed)."* The sentence is in the K01 datasheet, Doc 11624
-   Rev 3, section 8.2; Rev 2 of the same document does not have it. The K20 full
-   datasheet (Doc 12898) and the application note APP 10871 are not public, so the wording
-   for the K20 itself is unverified.
+   vias and lines can be freely routed)."* **The wording comes from the K01 document** (Doc 11624
+   Rev 3, section 8.2; Rev 2 of the same document does not have it), not from a K20
+   document: no K20 document with this section was found. The public K20 datasheet
+   (Doc 12898 Rev 2, the short form) has no layout section, and the full K20 datasheet and
+   the application note APP 10871 are not public. The rule is applied to the K20 on the
+   strength of the sentence's own scope, "the SCH16T series".
    The datasheet names no layer or distance, so all five planes (In1–In4 and the B.Cu
    pour, the `+3V3` plane included) are opened under the body by the rule area
    `U11_no_plane`, 9.5 × 12 mm, from (138.25, 128.0) to (147.75, 140.0). Against the
@@ -727,7 +748,14 @@ Design so the uncalibratable set is minimised.
 - **Alignment to the sighting axis** is a precision mechanical problem. Everything
   above yields the attitude of the *PCB*; what you survey is the laser axis. If the
   module is removable, you need a kinematic mount or a documented re-calibration policy.
-- **Conformal coat** — 100% humidity and mud. Costs nothing magnetically.
+- **Conformal coat, with a keep-out** — 100% humidity and mud, and it costs nothing
+  magnetically, but **not on or under U13, U14 and U11**. For the SCA3300 Murata writes:
+  *"Usage of PCB coating materials may penetrate component lid and affect component
+  performance. PCB coating is not allowed."* (Doc 3165 Rev 3, section 7.2). Murata's
+  assembly instructions (Doc 2702 Rev 5, section 5.10.4) allow at most a soft, viscous
+  coat on the legs, never over the lid. The SCH16T datasheet refers to APP 10871 for
+  coating, which is not public, so U11 is kept out as well. Mask the three parts if the
+  rest of the board is coated.
 
 ---
 
