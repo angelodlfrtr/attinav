@@ -330,8 +330,8 @@ so the constraints are not lost, and hand it to whoever builds the instrument.
 | H10 | Carrier honours the **`QUIET` line**: no BLE TX, backlight fixed, laser off, converters at fixed load | Pulsed currents are *not* calibratable |
 | H11 | Tripod boss (if fitted) **at the rear**, brass or direct-in-aluminium, **never a steel insert** | And note the tripod's own screw is usually steel — a *variable* source |
 | H12 | Module **bonded or captive** after calibration, not removable | Calibration is assembly-specific |
-| H14 | **Screw head, washer or standoff at the four board holes no larger than 5.0 mm across**; insulating (nylon) washer advised. Holes are 2.1 mm NPTH for M2 | The closest copper that is not ground is 2.60 mm from the centre of H2 (`5V_FFC`, B.Cu), 2.78 mm from H3 (`+3.3VA`, F.Cu) and H4 (`5V_FFC` via); nothing within 3.2 mm of H1 (measured 2026-12-21, after `FFC_QUIET` and `FFC_EN` were routed away from H2). 5.0 mm leaves at least 0.1 mm, to copper under solder mask. Nothing larger |
 | H13 | **FFC strain-relieved at the AHRS end** (adhesive dab or chassis clamp) and **routed rearward only** | Residual cable tension pulls on the bonded board; the cable carries the 5 V supply current and must never cross the coil zone |
+| H14 | **Screw head, washer or standoff at the four board holes no larger than 5.0 mm across**; insulating (nylon) washer advised. Holes are 2.1 mm NPTH for M2 | The closest copper that is not ground is 2.60 mm from the centre of H2 (`5V_FFC`, B.Cu), 2.78 mm from H3 (`+3.3VA`, F.Cu) and H4 (`5V_FFC` via); nothing within 3.2 mm of H1 (measured 2026-12-21, after `FFC_QUIET` and `FFC_EN` were routed away from H2). 5.0 mm leaves at least 0.1 mm, to copper under solder mask. Nothing larger |
 
 ### H1 — the eddy-current problem
 
@@ -384,7 +384,7 @@ an eval board, bring the component toward one coil and watch the MagI2C reading.
 | Sen-Z-f **polarity indicator is critical**; Sen-XY-f is insensitive to it | Footprint and placement care |
 | Sen-Z-f **may be bottom-mounted** with ZDRVN/ZDRVP swapped | Option for managing its 6.35 mm height |
 | **Halide-free solder paste required** for the coils, reflow *and* cleaning | Tell the assembler — easy to miss, and non-negotiable |
-| Do **not** solder the MagI2C's exposed centre die pad | Footprint detail |
+| Do **not** solder the MagI2C's exposed centre die pad | Footprint detail. The footprint has no land there, but six vias sit under that pad on each triad: see "Vias under the MagI2C die pad" in [Manufacturing at JLCPCB](#manufacturing-at-jlcpcb) |
 | MSL: Sen-XY-f / Sen-Z-f level 1, MagI2C MLF level 3 | Handling and bake-out |
 | 5 mil stencil, paste area much smaller than pad, to reduce tilt and misalignment | The SEN-Z tilt mitigation, confirmed |
 | Reflow per J-STD-020, peak <260 °C; opposite side may be wave-soldered afterwards | Process window |
@@ -471,7 +471,32 @@ order time; they move.
 | **Assembly tier** | Economic honours no process requests; 6-layer + fine pitch + special paste + consignment | **Standard PCBA** |
 | **Datum** | Hole position ±0.075 mm; NPTH ±0.05–0.08 mm | PCB holes cannot be precision locators → **bond + calibrate** (housing path 2). See [H2](#housing-and-system-requirements) |
 | **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Met as placed (checked on the body outlines in the board file). A–B is 25.0 mm |
+| **Vias under the MagI2C** | Standard order leaves vias tented or open | **Order the vias under U2, U4 and U6 filled and capped** (or at least plugged) with solder mask over them. See [below](#vias-under-the-magi2c-die-pad--fabrication-requirement) |
 | **Footprint density** | IPC-7351B **medium or low** only | Courtyards accordingly; PNI's reduced-paste apertures go on the paste layer in your footprints |
+
+### Vias under the MagI2C die pad — fabrication requirement
+
+Recorded 2026-12-21, after the third review. Each MagI2C (U2, U4, U6) has six 0.6 / 0.3 mm
+vias inside the shadow of its 2.5 × 2.5 mm exposed die pad. Relative to the part centre,
+in board coordinates: GND at (−1.15, 0.5), (−0.45, 1.0), (0.9, 0.95) and (1.1, −0.4);
+`+3V3` at (−1.0, −1.0); `CS_MAGn` at (0.3, 0.2). The same six on all three parts, read
+from the board file.
+
+The footprint has no land for the die pad, as PNI asks (Doc 1017252 V16.0: *"PNI
+recommends not soldering to the exposed die pad in the center of the ASIC"*). The package
+standoff is 0.035 +0.015 / −0.035 mm, so it can be zero: only solder mask separates the
+`+3V3` and `CS_MAGn` via rings from the die pad.
+
+**Decision: the layout stays.** The vias cannot leave the shadow: there is no room
+between it and the inner ends of the pads, and they are the escape of the inner side of
+the package.
+
+**Requirement on the fabrication order:** these vias are to be **filled and capped**
+(epoxy filled and capped, or at least plugged), **with solder mask over them**. Never
+open, and not merely tented. State it in the order and check the fab's confirmation.
+
+It remains a bring-up risk: a short there would show as a triad that does not answer, or
+as a fault on `+3V3`.
 
 ### Design rules (6-layer)
 
@@ -515,8 +540,9 @@ the `.kicad_pcb`/`.kicad_pro`, so a fresh project does not inherit it.
 | Power | 0.2 | 0.7 | 1.0 / 0.5 | **none** — the class is left over from Rev A and no net is assigned to it |
 
 The netclass track width is only the default the router starts from; the floor is the
-0.15 mm board constraint above. As routed, MagFine nets are 0.15 mm throughout. Default
-nets are drawn at 0.3 mm (329 segments), 0.25 mm (44), 0.2 mm (80) and 0.15 mm (283). No
+0.15 mm board constraint above. As routed, MagFine nets are 0.15 mm (794 segments) but
+for three 0.2 mm segments. Default
+nets are drawn at 0.3 mm (338 segments), 0.25 mm (45), 0.2 mm (80) and 0.15 mm (281). No
 track is 0.7 mm wide: `+3V3` and `GND` are carried by the planes, and no supply uses the
 Power class. `attinav.kicad_dru` lowers the clearance to 0.15 mm between the pads of the
 0.4 mm-pitch packages (U2, U4, U6, U10) and for tracks at the MagI2C pads.
@@ -525,12 +551,21 @@ Power class. `attinav.kicad_dru` lowers the clearance to 0.15 mm between the pad
 and B.Cu, 0.2–0.3 mm wide, that starts at R28 (pad 2) with the 22 µF and 100 nF of the RC
 split (C26, C27) and test pad TP8. Close to R28 it forks:
 
-- one branch, 16 mm long, to the MCU's VDDA pin (U9 pin 13) and its decouplers C40, C41;
-- the other is a daisy chain to the accelerometers: C49 and U14 VDD (23 mm of track from
-  R28), C50 and U14 DVIO (51 mm), C46 and U13 DVIO (69 mm), then under U13 on B.Cu to C45
-  and U13 VDD (82 mm).
+- one branch, 14 mm long, to the MCU's VDDA pin (U9 pin 13) and its decouplers C40, C41;
+- the other is a daisy chain to the accelerometers: C49 and U14 VDD (21 mm of track from
+  R28), C50 and U14 DVIO (42 mm), C46 and U13 DVIO (65 mm), then under U13 on B.Cu to C45
+  and U13 VDD (78 mm).
 
-So U13 is supplied through U14's decoupling nodes, at the end of 82 mm of track. Lengths
+The load is small: 1.2 mA typical per SCA3300 (Doc 3165 Rev 3, Table 1) and the ADC's
+draw on VDDA while it converts, 0.13 mA at 10 ksps and up to about 1 mA at the highest
+rate (DS13737 Rev 10, typical, 14 bit single-ended). That is 2.4 to 3.4 mA, and 11 to
+16 mV across the 4.7 Ω of R28. The VREF+ pin current is not included. Earlier versions
+of this file said "~60 mV at ~12 mA"; nothing on the net draws 12 mA.
+
+So U13 is supplied through U14's decoupling nodes, at the end of 78 mm of track. The
+lengths were re-traced on 2026-12-21 after the accelerometer pads moved; the earlier
+figures (16, 23, 51, 69, 82 mm) came from a trace that missed junctions and took the long
+way round. Lengths
 are path lengths traced on the board file, not a resistance or noise measurement.
 
 **Physical Stackup** — 6 copper layers, 1.6 mm, **JLC06161H-3313**
@@ -736,13 +771,25 @@ project tables. Only the physical-part check below remains.
 | Sen-XY-f | `attinav:RM3100_Sen-XY-f` | `attinav:PNI_Sen-XY-f` | UM Fig 3-3. **Lands at 5.80 c-c, paste at 5.30 c-c** — the 5.30 dimension is the *termination* pitch; lands sit 0.25 outward. Paste 0.60×1.20 on separate F.Paste-only pads |
 | Sen-Z-f | `attinav:RM3100_Sen-Z-f` | `attinav:PNI_Sen-Z-f` | UM Fig 3-6. Lands 2.40×1.95, gap 0.40; paste 1.66×1.35 flush to the inner edge. **Pad 1 = polarity end; orient per UM Fig 4-4 (NED)** |
 | MagI2C | `attinav:RM3100_MagI2C` (28 pins, Table 4-1) | `attinav:PNI_MagI2C_MLF-28_4x4mm_P0.4mm_NoEP` | Stock QFN-28 P0.4 lead geometry (0.25×0.825); EP omitted per UM Fig 3-7. Pin 1 top-left, CCW — matches PNI |
-| SCA3300-D01 | `attinav:SCA3300-D01` (Table 6) | `attinav:Murata_SCA3300-D01` | Doc 3165 Fig 10: 0.61×0.98, pitch 1.0, rows 7.87 apart |
+| SCA3300-D01 | `attinav:SCA3300-D01` (Table 6) | `attinav:Murata_SCA3300-D01` | Doc 3165 Rev 3 Fig 10 and Doc 2702 Rev 5 Fig 6: lands 0.61×0.98, pitch 1.0, **7.87 over the outer edges of the two rows** (row centres 6.89 apart). **Corrected 2026-12-21:** the footprint had the row *centres* 7.87 apart, see below |
 | ICM-42688-P | `attinav:ICM-42688-P` (DS v1.9 Table 10) | **stock** `Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y` | 4-3-4-3 CCW matches TDK D1=1.5 / E1=1.0; no centre pad (TDK: must not be soldered). **Verify the pin-1 corner against DS Fig 5 at placement** |
 | Pt1000 | **stock** `Sensor_Temperature:PT1000` | stock 0603/0805 per the chosen non-magnetic package | — |
 | STM32U575RGT6 (U585RIT6 drop-in), TPS7A20, TMP117 | stock `MCU_ST_STM32U5:STM32U575RGTx` (same pinout as `STM32U585RITx`), `TPS7A20xxxDBV`, `TMP117xxDRV` | stock LQFP-64, SOT-23-5, WSON-6 1.5×1.5 | verified present in the installed libraries |
 
-Verified three ways: Konnect readback of pads and pins, `kicad-cli fp/sym export` (KiCad's own
-parser accepts every file), and rendered inspection of all four footprints. Courtyards came
+Checked three ways: Konnect readback of pads and pins, `kicad-cli fp/sym export` (KiCad's own
+parser accepts every file), and rendered inspection of all four footprints. **These checks
+show that a footprint is what was typed in, not that what was typed in matches the
+part.** The SCA3300 footprint passed all three and was wrong until 2026-12-21: Murata's
+7.87 mm is the distance between the outer edges of the two pad rows (Doc 3165 Rev 3,
+Figure 10), and it had been entered as the distance between the row centres, which left
+each 0.78 mm lead only 0.355 mm on its pad. The third review found it by reading
+Figure 10 against Doc 2702 Rev 5 (section 5.1, Figure 6: lead 0.50 × 0.78, land
+0.61 × 0.98, 0.06 inward and 0.14 outward of the lead) and Figure 9 (7.60 ± 0.1 over the
+lead tips). Pad centres are now at ±3.445 mm. U13 and U14 were refreshed from the
+library and 21 short track segments extend the existing stubs to the moved pads (the old
+stub no longer reached U13 pad 7, `ACC_MOSI`). The other project footprints have had the
+same three checks and no more; the physical-part check at the end of this phase is the
+one that counts. Courtyards came
 out pad-derived from `create_footprint` (SCA3300 was **1.5 mm short per side**) and were
 corrected to body-or-pads + 0.25. Known cosmetic: silk boxes on Sen-Z-f / SCA3300 follow
 the pad envelope, not the body; MagI2C symbol side pins read bottom-up.
@@ -777,7 +824,8 @@ placement later.
   - [x] **`accel.kicad_sch`** — 2× SCA3300-D01 on SPI2 (`CS_ACC1`, `CS_ACC2`), each with
         the four 100 nF of Murata DS Fig. 15 (VDD, A_EXTC, D_EXTC, DVIO), RESERVED/AVSS/
         DVSS/EMC_GND to GND. **VDD and DVIO both on `+3.3VA`**: Murata requires DVIO never
-        above VDD, and `+3V3` sits ~60 mV above `+3.3VA` (RC drop) — tying DVIO to `+3V3`
+        above VDD, and `+3V3` sits 11–16 mV above `+3.3VA` (drop across R28 at 2.4–3.4 mA,
+        see "`+3.3VA` as routed") — tying DVIO to `+3V3`
         would violate that permanently. ICM-42688-P on SPI2 (`CS_IMU`, `IMU_INT` on INT1),
         VDD/VDDIO on `+3V3` with 100 nF + 2.2 µF / 10 nF (TDK DS Table 11), RESV and FSYNC
         to GND. **Layout rule recorded on the sheet:** ACC2 rotated 90° about Z from ACC1,
@@ -802,11 +850,11 @@ placement later.
         Table 2) and specifies no current for EXTRESN held low. `CS_GYRO` then rests on
         the SCH16T's internal pull-up (60–140 kΩ strong, 200–400 kΩ weak, Doc 12898 Rev 2
         Tables 10 and 11).
-  - [ ] **Open from the accel sheet:** the `attinav:SCA3300-D01` symbol types MISO (pin 6)
-        as *Output*, so two parts on SPI2 raise ERC "Output connected to Output". The pin is
-        high-Z when CSB is high — change its type to **Tri-state** in the symbol editor,
-        then Update Symbols from Library. Also expected and benign: ICM FSYNC
-        (bidirectional) tied to GND warns against the GND `PWR_FLAG`.
+  - [x] ~~**Open from the accel sheet:** the `attinav:SCA3300-D01` symbol types MISO
+        (pin 6) as *Output*, so two parts on SPI2 raise ERC "Output connected to
+        Output".~~ Closed: ERC no longer reports it (checked 2026-12-21). Still expected
+        and benign: ICM FSYNC (U10 pin 9, bidirectional) tied to GND warns against the GND
+        `PWR_FLAG`; it is the one ERC warning left.
   - [x] **`interface.kicad_sch`** — 8-pin 1.0 mm FFC, J4 = Molex 200528-0080 (Easy-On,
         right-angle, bottom contact, 8 circuits; LCSC C6074066), footprint
         `Connector_FFC-FPC:Molex_200528-0080_1x08-1MP_P1.00mm_Horizontal`. As placed
@@ -908,8 +956,8 @@ placement later.
       "Rev B architecture".
 
       Note for firmware: the `TEMP_MAGn` dividers are fed from `+3V3` while VREF+ = VDDA =
-      `+3.3VA` (≈60 mV lower). Measure ratiometrically against VREFINT, or accept the fixed
-      ~2 % scale error — only relative temperature matters for compensation.
+      `+3.3VA` (11–16 mV lower). Measure ratiometrically against VREFINT, or accept the fixed
+      scale error of about 0.3–0.5 % — only relative temperature matters for compensation.
 - [ ] **Design for bring-up** — needed now that there is no prototype:
   - [x] **USB device port on the MCU's USB OTG FS** — streaming raw counts during calibration
         development is far faster than BLE through a carrier that does not exist.
@@ -939,7 +987,9 @@ placement later.
       carrier floats the line), **solder jumper `+5V`→`EN` for standalone bench power**.
       Rev A's PMOS gate (Q1) is gone. `+3.3VA` for the accelerometers and VDDA is an
       **RC split (4.7 Ω + 22 µF + 100 nF), not a ferrite bead** — no magnetic material,
-      ~60 mV drop at the ~12 mA analog load; the 0603 land takes a bead if ever wanted.
+      11–16 mV drop at the 2.4–3.4 mA the net really feeds (two SCA3300 and the ADC on VDDA;
+      corrected 2026-12-21 from "~60 mV at ~12 mA"); the 0603 land takes a bead if ever
+      wanted.
       Mag AVDD switches stay on `+3V3` (MagI2C 0.1 V AVDD/DVDD tracking rule, and the coil
       drive current would not tolerate the RC). PWR_FLAG on `+5V`, `+3.3VA`, `GND`; test
       pads on every rail and `EN`. Root labels `5V_FFC`, `VBUS`, `EN` wait for the
@@ -985,9 +1035,10 @@ placement later.
        a part on edge and is not what the board does, so both Z axes stay parallel and the
        steep-shot case is not improved (README, "Accelerometer: SCA3300 over ADXL355").
        Use the **SCA3300 internal die sensor** for its own temperature compensation.
-       *As placed 2026-12-20:* U13 (129.0, 108.75), U14 (151.75, 108.75), 22.75 mm
-       centre to centre with the IMU between, moved so that only ground is on F.Cu under
-       both bodies (Murata Doc 3165). U14 is 4.45 mm from the centre of screw hole H3 and
+       *As placed 2026-12-21:* U13 (129.0, 108.75), U14 (151.75, 108.75), 22.75 mm
+       centre to centre with the IMU between, moved so that only ground is on F.Cu
+       between the pad rows of both parts (Murata Doc 3165). Their land pattern was
+       corrected on 2026-12-21 (Phase 3). U14 is 4.45 mm from the centre of screw hole H3 and
        U13 4.95 mm from dowel hole H1; the MCU body is 3.8 mm from U14 and 3.4 mm from
        U13. Mounting stress and MCU heat at the accelerometers are bring-up watch items
 6. [x] MCU, LDO, interface last
@@ -1026,7 +1077,7 @@ coils) needs a reader, so they stay open until the layout review.
 
 **Status 2026-12-21:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
 from the edge). **Grid rule:** footprint origins on a 0.5 mm grid by default, 0.25 mm
-where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 52 of
+where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 51 of
 them on the 0.5 mm grid. **Routing done by hand, not independently signed off**: the
 earlier routing was removed when the placement and the MCU pin map changed, and every net
 was routed again the same day; later that day the two accelerometers were moved, their
@@ -1035,14 +1086,18 @@ turned and R41 added. On 2026-12-21 the CT capacitors of the load switches were 
 to `+3V3` and QOD tied to VOUT: C1, C7, C13, U1, U3 and U5 were deleted and re-created
 from the schematic at the same positions (the board update refuses to re-net a pad on a
 routed net), and each CT capacitor now has a `+3V3` via 0.67 mm west of its pad 1, where
-the GND via was. `FFC_QUIET` and `FFC_EN` were routed away from H2. The board file now
-holds 150 footprints, 1520 track segments and 259 vias, signals on F.Cu and B.Cu only.
+the GND via was. `FFC_QUIET` and `FFC_EN` were routed away from H2. Then the SCA3300 land
+pattern was corrected (Phase 3) and C59 became a 0603. The board file now
+holds 150 footprints, 1541 track segments and 259 vias, signals on F.Cu and B.Cu only.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
-0 errors, 0 unconnected items, 50 design-rule warnings (47 silkscreen, 1 silkscreen to
-board edge, 2 footprints that differ from their library copy: J1 and U10) and 118
-schematic-parity warnings. The silkscreen count rose because the re-created parts, like
-R37–R41, show their reference text on F.SilkS; hiding those eleven texts in KiCad is an
-open cosmetic item. The parity warnings are all "Missing symbol field
+0 errors, 0 unconnected items, 51 design-rule warnings (29 silkscreen over copper, 18
+silkscreen overlap, 1 silkscreen to board edge, 3 footprints that differ from their
+library copy: J1, U10 and now U14) and 118 schematic-parity warnings. U14 differs only
+in how the refresh wrote its rotated courtyard and silkscreen rectangles (corners
+swapped, same geometry). Eighteen reference texts are visible on F.SilkS: C1, C7, C13,
+U1, U3, U5 and R37–R41, which were re-created or added on 2026-12-20 and 21, and also
+C56–C60, U11 and J1. Hiding them, or deciding which are meant to show, is an open
+cosmetic item. The parity warnings are all "Missing symbol field
 'LCSC' in footprint": the BOM fields exist on the symbols and have not been pushed to the
 footprints. One "Update PCB from Schematic" with the field update enabled, in KiCad,
 clears them. Items 6 and 7 above guided the routing but are still to be checked by eye
@@ -1063,7 +1118,7 @@ before fabrication. No board has been built.
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
 - [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
-- [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 50 design-rule
+- [ ] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 51 design-rule
       warnings and 118 schematic-parity warnings (BOM fields not yet pushed to the
       footprints, see the Phase 5 status). **ERC: 3 errors, 1 warning.** The errors are
       QOD tied to VOUT on U1, U3 and U5, a pin type in the stock symbol and not a wiring
@@ -1072,8 +1127,10 @@ before fabrication. No board has been built.
       until the symbol is swapped
 - [ ] **Independent layout review and sign-off** — not done. The hand routing has been
       checked by DRC, not by a second reader
-- [ ] Hide the eleven reference texts now visible on F.SilkS (C1, C7, C13, U1, U3, U5,
-      R37–R41) — cosmetic
+- [ ] Hide the reference texts visible on F.SilkS that are not meant to show (eighteen
+      are visible: C1, C7, C13, C56–C60, U1, U3, U5, U11, J1, R37–R41) — cosmetic
+- [ ] **Fabrication order: vias under U2, U4 and U6 filled and capped, solder mask over
+      them** — see [Manufacturing](#vias-under-the-magi2c-die-pad--fabrication-requirement)
 - [ ] Decide the open sourcing items (capacitors, resistors and load switches with nickel
       near the coils, Pt1000 pad stack) — see
       [Sourcing](#sourcing--bom-state-2026-12-20)
@@ -1124,6 +1181,8 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 | **A 5 V surge can exceed the LDO's input rating** (open) | TPS7A20 `VIN`: 6.0 V recommended, 6.5 V absolute maximum (SBVS338H). The SMF5V0A breaks down at 6.40–7.1 V (10 mA) and clamps at 9.2 V at 21.7 A, 10/1000 µs (Vishay Doc 86330 Rev 1.1). On paper the TVS does not keep a surge within the absolute maximum | Not solved. The PMEG2010AEH Schottky and the 10 µF between TVS and LDO help and guarantee nothing. No TVS with a 5 V stand-off can do better: it has to break down above the rail. Real options: an LDO with a higher input rating; an over-voltage protection switch ahead of the LDO; series impedance between the TVS and the LDO |
 | **Absolute sign of the magnetometer axes not settled by PNI's documents** | A wrong sign on all three axes: the solver refuses the triads, or the azimuth is 180° out | Handedness is fixed by the layout (Y coils corrected 2026-12-20). Sign check on the first board before any calibration (README, "Magnetometer coil polarity"); if all three axes are inverted the fix is a sign in firmware |
 | **SPI contention in the ROM bootloader** | U13 selected while the MCU drives MISO, if the bootloader's SPI2 slave drives it | R41 pulls `CS_ACC1` up. `CS_ACC2` and `CS_GYRO` rely on internal pull-ups; the gyro is out of reset until the firmware runs. Probable, not proven; watch the supply current in DFU mode at bring-up |
+| **Vias under the MagI2C die pad** (U2, U4, U6) | A `+3V3` or `CS_MAGn` via ring touching the exposed die pad: a triad that does not answer, or a `+3V3` fault | Layout kept, by decision. The fabrication order must ask for these vias filled and capped with solder mask over them; check the fab's confirmation, and look for it first if a triad is dead at bring-up |
+| **A project footprint that does not match its part** | Open joints or a respin | The SCA3300 land pattern was wrong until 2026-12-21 and had passed every check then listed. The other project footprints have had no better check: compare each with the maker's drawing and with the parts in hand before ordering (Phase 3) |
 | **Pt1000 pad stack and land pattern unconfirmed** | A magnetic part 1.4 mm from each Sen-Z coil, or a poor solder joint | Ask IST; check the footprint against the part; fallback part named in Sourcing |
 | **Murata / PNI lead times** | Schedule | Order early, order spares |
 | **Scope creep into a full instrument** | Project never finishes | **Module is the deliverable.** Carrier and laser stay out of scope |

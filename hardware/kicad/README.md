@@ -518,14 +518,26 @@ accelerometers. With that, U13's axes are the body frame itself (X forward, Y ri
 down) and U14's differ from it by a 90° rotation. The check for the first board is in
 the bring-up order of `software/firmware/README.md`.
 
-**As placed (2026-12-20).** U13 at (129.0, 108.75), rotation 0; U14 at (151.75, 108.75),
+**As placed (2026-12-21).** U13 at (129.0, 108.75), rotation 0; U14 at (151.75, 108.75),
 rotation 90; the ICM-42688-P between them. Murata's assembly instructions for the SCA3300
 (Doc 3165) ask for no signal or supply on the top layer under the component, and ground
-under it. Both parts were moved for that: inside both body outlines F.Cu now carries only
-ground stubs and ground vias (one GND track and one GND via under U13, two and two under
-U14, parsed from the board file). SPI2 and the neighbouring signals pass on B.Cu, with the
+under it. Both parts were moved for that: between the two pad rows of each part F.Cu
+carries only ground stubs and ground vias (one GND via under U13, two under U14); every
+other F.Cu track stops at its pad and reaches no further inward than the pad centre
+(parsed from the board file). SPI2 and the neighbouring signals pass on B.Cu, with the
 four inner planes between them and the parts; several of those B.Cu lanes run under the
 edge of the outlines (x = 130.0–133.3 under U13, x = 148.3–149.2 under U14).
+
+**The land pattern was wrong until 2026-12-21.** Murata dimensions 7.87 mm between the
+*outer edges* of the two pad rows (Doc 3165 Rev 3, Figure 10); the land is 0.61 × 0.98 mm
+and extends 0.06 mm inward and 0.14 mm outward of a 0.50 × 0.78 mm lead (Doc 2702 Rev 5,
+section 5.1 and Figure 6), and the part measures 7.60 ± 0.1 mm over the lead tips
+(Doc 3165 Rev 3, Figure 9). The project footprint `attinav:Murata_SCA3300-D01` had the row
+*centres* 7.87 mm apart, so each lead sat on its pad by only 0.355 mm. The third review
+found it. The pad centres are now at ±3.445 mm (6.89 mm centre to centre, 7.87 mm over the
+outer edges); U13 and U14 were refreshed from the library and short track segments
+extend the existing stubs to the moved pads. The footprint had passed the checks listed
+in ROADMAP Phase 3, none of which compared it with the part.
 
 Two things to watch at bring-up. Neither is solved, and neither has been measured:
 

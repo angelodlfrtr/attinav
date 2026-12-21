@@ -21,6 +21,19 @@ frames (events, stream samples, temperatures, logs) are sent on every link that 
 USB "connected" means a host has the port open (DTR asserted). The UART is always considered
 connected.
 
+**Electrical levels of the carrier interface** (8-pin FFC; pinout in
+`hardware/kicad/ROADMAP.md`, 1.3). The module has no level shifter; every signal passes through
+100 Ω in series.
+
+| signal | at the module | level |
+|--------|---------------|-------|
+| UART TX (module → carrier) | PA2, push-pull | 3.3 V logic |
+| UART RX (carrier → module) | PA3, input with the MCU's internal pull-up to 3.3 V, so the line idles high with no carrier | 3.3 V logic |
+| `QUIET` (module → carrier) | PA15, open drain, active low; no pull-up on the module | the carrier pulls it up, to 3.3 V |
+| `EN` (carrier → module) | enable pin of the 3.3 V regulator, high = on, 100 kΩ pull-down on the module | 3.3 V logic (the regulator pin itself is rated to 6.0 V; the bench jumper ties it to the 5 V rail) |
+
+A carrier with 5 V logic is not supported. Only the supply pin carries 5 V.
+
 ## 2. Framing
 
 Every frame is **COBS**-encoded and terminated by one `0x00` delimiter byte. Back-to-back
