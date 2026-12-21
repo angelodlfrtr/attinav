@@ -504,7 +504,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 264 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 261 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -949,7 +949,10 @@ placement later.
         Y coil connections swapped on 2026-12-20 to follow PNI Figure 4-4 — see README,
         "Magnetometer coil polarity"),
         **REXT 33 kΩ** to GND, 2× 100 nF on DVDD + 10 µF bulk, **AVDD via TPS22917DBV load
-        switch** (U1, U3, U5; EN = sheet pin `AVDD_EN`) with **solder-jumper bypass**.
+        switch** (U1, U3, U5; EN = sheet pin `AVDD_EN`). The solder-jumper bypass (JP1–JP3)
+        was removed on 2026-12-21: with QOD tied to VOUT, a closed jumper and the switch
+        off drew 22 mA through the 150 Ω discharge path (TI SLVSDW8B), 10 mm from the
+        coils, and a wire from the test point does the same job on the bench.
         **Changed 2026-12-21, replacing "CT 1 nF to GND, QOD open":** the 1 nF CT
         capacitors C1, C7, C13 go from CT to `+3V3`, the switch's VIN, as TI's pin table
         asks (SLVSDW8B: "Connect capacitor from this pin to VIN"), and QOD (pin 5) is tied
@@ -1226,7 +1229,9 @@ closes the corner on F.Cu. To make room, TP2, TP3 and TP4 moved 2.5 mm west, to
 were re-created from the schematic at their old positions, since the tool does not
 re-net a routed pad. The closest non-ground copper to H2 is unchanged (2.60 mm, H14).
 The board file now
-holds 153 footprints, 1566 track segments and 264 vias, signals on F.Cu and B.Cu only.
+held 153 footprints, 1566 track segments and 264 vias. With the three bypass jumpers
+and their `+3V3` stubs removed (2026-12-21) it
+holds 150 footprints, 1563 track segments and 261 vias, signals on F.Cu and B.Cu only.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
