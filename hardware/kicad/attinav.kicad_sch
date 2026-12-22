@@ -5,6 +5,102 @@
 	(uuid "17390514-7eab-48d7-a075-d99e4047bcae")
 	(paper "A4")
 	(lib_symbols
+		(symbol "Mechanical:Fiducial"
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "FID"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Fiducial"
+				(at 0 3.175 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Fiducial Marker"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "fiducial marker"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Fiducial*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Fiducial_0_1"
+				(circle
+					(center 0 0)
+					(radius 1.27)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Mechanical:MountingHole"
 			(pin_names
 				(offset 1.016)
@@ -104,107 +200,10 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Mechanical:Fiducial"
-			(exclude_from_sim no)
-			(in_bom no)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "FID"
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "Fiducial"
-				(at 0 3.175 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Fiducial Marker"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "fiducial marker"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Fiducial*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "Fiducial_0_1"
-				(circle
-					(center 0 0)
-					(radius 1.27)
-					(stroke
-						(width 0.508)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 	)
 	(wire
 		(pts
-			(xy 90.17 45.72)
-			(xy 92.71 45.72)
+			(xy 90.17 45.72) (xy 92.71 45.72)
 		)
 		(stroke
 			(width 0)
@@ -214,8 +213,7 @@
 	)
 	(wire
 		(pts
-			(xy 218.44 44.45)
-			(xy 220.98 44.45)
+			(xy 218.44 44.45) (xy 220.98 44.45)
 		)
 		(stroke
 			(width 0)
@@ -225,8 +223,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 142.24)
-			(xy 91.44 142.24)
+			(xy 88.9 142.24) (xy 91.44 142.24)
 		)
 		(stroke
 			(width 0)
@@ -236,8 +233,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 88.9)
-			(xy 91.44 88.9)
+			(xy 88.9 88.9) (xy 91.44 88.9)
 		)
 		(stroke
 			(width 0)
@@ -247,8 +243,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 43.18)
-			(xy 92.71 43.18)
+			(xy 90.17 43.18) (xy 92.71 43.18)
 		)
 		(stroke
 			(width 0)
@@ -258,8 +253,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 111.76)
-			(xy 91.44 111.76)
+			(xy 88.9 111.76) (xy 91.44 111.76)
 		)
 		(stroke
 			(width 0)
@@ -269,8 +263,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 121.92)
-			(xy 91.44 121.92)
+			(xy 88.9 121.92) (xy 91.44 121.92)
 		)
 		(stroke
 			(width 0)
@@ -280,8 +273,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 40.64)
-			(xy 156.21 40.64)
+			(xy 153.67 40.64) (xy 156.21 40.64)
 		)
 		(stroke
 			(width 0)
@@ -291,8 +283,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 111.76)
-			(xy 181.61 111.76)
+			(xy 179.07 111.76) (xy 181.61 111.76)
 		)
 		(stroke
 			(width 0)
@@ -302,8 +293,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 38.1)
-			(xy 124.46 38.1)
+			(xy 121.92 38.1) (xy 124.46 38.1)
 		)
 		(stroke
 			(width 0)
@@ -313,8 +303,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 99.06)
-			(xy 181.61 99.06)
+			(xy 179.07 99.06) (xy 181.61 99.06)
 		)
 		(stroke
 			(width 0)
@@ -324,8 +313,7 @@
 	)
 	(wire
 		(pts
-			(xy 218.44 46.99)
-			(xy 220.98 46.99)
+			(xy 218.44 46.99) (xy 220.98 46.99)
 		)
 		(stroke
 			(width 0)
@@ -335,8 +323,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 53.34)
-			(xy 124.46 53.34)
+			(xy 121.92 53.34) (xy 124.46 53.34)
 		)
 		(stroke
 			(width 0)
@@ -346,8 +333,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 137.16)
-			(xy 91.44 137.16)
+			(xy 88.9 137.16) (xy 91.44 137.16)
 		)
 		(stroke
 			(width 0)
@@ -357,8 +343,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 86.36)
-			(xy 91.44 86.36)
+			(xy 88.9 86.36) (xy 91.44 86.36)
 		)
 		(stroke
 			(width 0)
@@ -368,8 +353,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 104.14)
-			(xy 91.44 104.14)
+			(xy 88.9 104.14) (xy 91.44 104.14)
 		)
 		(stroke
 			(width 0)
@@ -379,8 +363,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 149.86)
-			(xy 91.44 149.86)
+			(xy 88.9 149.86) (xy 91.44 149.86)
 		)
 		(stroke
 			(width 0)
@@ -390,8 +373,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 91.44)
-			(xy 91.44 91.44)
+			(xy 88.9 91.44) (xy 91.44 91.44)
 		)
 		(stroke
 			(width 0)
@@ -401,8 +383,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 132.08)
-			(xy 91.44 132.08)
+			(xy 88.9 132.08) (xy 91.44 132.08)
 		)
 		(stroke
 			(width 0)
@@ -412,8 +393,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 38.1)
-			(xy 92.71 38.1)
+			(xy 90.17 38.1) (xy 92.71 38.1)
 		)
 		(stroke
 			(width 0)
@@ -423,8 +403,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 53.34)
-			(xy 156.21 53.34)
+			(xy 153.67 53.34) (xy 156.21 53.34)
 		)
 		(stroke
 			(width 0)
@@ -434,8 +413,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 50.8)
-			(xy 124.46 50.8)
+			(xy 121.92 50.8) (xy 124.46 50.8)
 		)
 		(stroke
 			(width 0)
@@ -445,8 +423,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 137.16)
-			(xy 181.61 137.16)
+			(xy 179.07 137.16) (xy 181.61 137.16)
 		)
 		(stroke
 			(width 0)
@@ -456,8 +433,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 93.98)
-			(xy 181.61 93.98)
+			(xy 179.07 93.98) (xy 181.61 93.98)
 		)
 		(stroke
 			(width 0)
@@ -467,8 +443,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 134.62)
-			(xy 181.61 134.62)
+			(xy 179.07 134.62) (xy 181.61 134.62)
 		)
 		(stroke
 			(width 0)
@@ -478,8 +453,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 119.38)
-			(xy 91.44 119.38)
+			(xy 88.9 119.38) (xy 91.44 119.38)
 		)
 		(stroke
 			(width 0)
@@ -489,8 +463,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 104.14)
-			(xy 181.61 104.14)
+			(xy 179.07 104.14) (xy 181.61 104.14)
 		)
 		(stroke
 			(width 0)
@@ -500,8 +473,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 147.32)
-			(xy 91.44 147.32)
+			(xy 88.9 147.32) (xy 91.44 147.32)
 		)
 		(stroke
 			(width 0)
@@ -511,8 +483,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 45.72)
-			(xy 156.21 45.72)
+			(xy 153.67 45.72) (xy 156.21 45.72)
 		)
 		(stroke
 			(width 0)
@@ -522,8 +493,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 106.68)
-			(xy 181.61 106.68)
+			(xy 179.07 106.68) (xy 181.61 106.68)
 		)
 		(stroke
 			(width 0)
@@ -533,8 +503,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 83.82)
-			(xy 91.44 83.82)
+			(xy 88.9 83.82) (xy 91.44 83.82)
 		)
 		(stroke
 			(width 0)
@@ -544,8 +513,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 101.6)
-			(xy 181.61 101.6)
+			(xy 179.07 101.6) (xy 181.61 101.6)
 		)
 		(stroke
 			(width 0)
@@ -555,8 +523,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 132.08)
-			(xy 181.61 132.08)
+			(xy 179.07 132.08) (xy 181.61 132.08)
 		)
 		(stroke
 			(width 0)
@@ -566,8 +533,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 43.18)
-			(xy 124.46 43.18)
+			(xy 121.92 43.18) (xy 124.46 43.18)
 		)
 		(stroke
 			(width 0)
@@ -577,8 +543,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 50.8)
-			(xy 92.71 50.8)
+			(xy 90.17 50.8) (xy 92.71 50.8)
 		)
 		(stroke
 			(width 0)
@@ -588,8 +553,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 127)
-			(xy 91.44 127)
+			(xy 88.9 127) (xy 91.44 127)
 		)
 		(stroke
 			(width 0)
@@ -599,8 +563,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 48.26)
-			(xy 92.71 48.26)
+			(xy 90.17 48.26) (xy 92.71 48.26)
 		)
 		(stroke
 			(width 0)
@@ -610,8 +573,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 96.52)
-			(xy 181.61 96.52)
+			(xy 179.07 96.52) (xy 181.61 96.52)
 		)
 		(stroke
 			(width 0)
@@ -621,8 +583,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 124.46)
-			(xy 91.44 124.46)
+			(xy 88.9 124.46) (xy 91.44 124.46)
 		)
 		(stroke
 			(width 0)
@@ -632,8 +593,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 43.18)
-			(xy 156.21 43.18)
+			(xy 153.67 43.18) (xy 156.21 43.18)
 		)
 		(stroke
 			(width 0)
@@ -643,8 +603,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 152.4)
-			(xy 91.44 152.4)
+			(xy 88.9 152.4) (xy 91.44 152.4)
 		)
 		(stroke
 			(width 0)
@@ -654,8 +613,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 116.84)
-			(xy 91.44 116.84)
+			(xy 88.9 116.84) (xy 91.44 116.84)
 		)
 		(stroke
 			(width 0)
@@ -665,8 +623,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 45.72)
-			(xy 124.46 45.72)
+			(xy 121.92 45.72) (xy 124.46 45.72)
 		)
 		(stroke
 			(width 0)
@@ -676,8 +633,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 101.6)
-			(xy 91.44 101.6)
+			(xy 88.9 101.6) (xy 91.44 101.6)
 		)
 		(stroke
 			(width 0)
@@ -687,8 +643,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 116.84)
-			(xy 181.61 116.84)
+			(xy 179.07 116.84) (xy 181.61 116.84)
 		)
 		(stroke
 			(width 0)
@@ -698,8 +653,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 106.68)
-			(xy 91.44 106.68)
+			(xy 88.9 106.68) (xy 91.44 106.68)
 		)
 		(stroke
 			(width 0)
@@ -709,8 +663,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 93.98)
-			(xy 91.44 93.98)
+			(xy 88.9 93.98) (xy 91.44 93.98)
 		)
 		(stroke
 			(width 0)
@@ -720,8 +673,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 114.3)
-			(xy 181.61 114.3)
+			(xy 179.07 114.3) (xy 181.61 114.3)
 		)
 		(stroke
 			(width 0)
@@ -731,8 +683,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 40.64)
-			(xy 92.71 40.64)
+			(xy 90.17 40.64) (xy 92.71 40.64)
 		)
 		(stroke
 			(width 0)
@@ -742,8 +693,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 129.54)
-			(xy 181.61 129.54)
+			(xy 179.07 129.54) (xy 181.61 129.54)
 		)
 		(stroke
 			(width 0)
@@ -753,8 +703,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 50.8)
-			(xy 156.21 50.8)
+			(xy 153.67 50.8) (xy 156.21 50.8)
 		)
 		(stroke
 			(width 0)
@@ -764,8 +713,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 114.3)
-			(xy 91.44 114.3)
+			(xy 88.9 114.3) (xy 91.44 114.3)
 		)
 		(stroke
 			(width 0)
@@ -775,8 +723,7 @@
 	)
 	(wire
 		(pts
-			(xy 90.17 53.34)
-			(xy 92.71 53.34)
+			(xy 90.17 53.34) (xy 92.71 53.34)
 		)
 		(stroke
 			(width 0)
@@ -786,8 +733,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 99.06)
-			(xy 91.44 99.06)
+			(xy 88.9 99.06) (xy 91.44 99.06)
 		)
 		(stroke
 			(width 0)
@@ -797,8 +743,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 109.22)
-			(xy 181.61 109.22)
+			(xy 179.07 109.22) (xy 181.61 109.22)
 		)
 		(stroke
 			(width 0)
@@ -808,8 +753,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 40.64)
-			(xy 124.46 40.64)
+			(xy 121.92 40.64) (xy 124.46 40.64)
 		)
 		(stroke
 			(width 0)
@@ -819,8 +763,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 96.52)
-			(xy 91.44 96.52)
+			(xy 88.9 96.52) (xy 91.44 96.52)
 		)
 		(stroke
 			(width 0)
@@ -830,8 +773,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 139.7)
-			(xy 181.61 139.7)
+			(xy 179.07 139.7) (xy 181.61 139.7)
 		)
 		(stroke
 			(width 0)
@@ -841,8 +783,7 @@
 	)
 	(wire
 		(pts
-			(xy 218.44 41.91)
-			(xy 220.98 41.91)
+			(xy 218.44 41.91) (xy 220.98 41.91)
 		)
 		(stroke
 			(width 0)
@@ -852,8 +793,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 139.7)
-			(xy 91.44 139.7)
+			(xy 88.9 139.7) (xy 91.44 139.7)
 		)
 		(stroke
 			(width 0)
@@ -863,8 +803,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 134.62)
-			(xy 91.44 134.62)
+			(xy 88.9 134.62) (xy 91.44 134.62)
 		)
 		(stroke
 			(width 0)
@@ -874,8 +813,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 38.1)
-			(xy 156.21 38.1)
+			(xy 153.67 38.1) (xy 156.21 38.1)
 		)
 		(stroke
 			(width 0)
@@ -885,8 +823,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 81.28)
-			(xy 91.44 81.28)
+			(xy 88.9 81.28) (xy 91.44 81.28)
 		)
 		(stroke
 			(width 0)
@@ -896,8 +833,7 @@
 	)
 	(wire
 		(pts
-			(xy 153.67 48.26)
-			(xy 156.21 48.26)
+			(xy 153.67 48.26) (xy 156.21 48.26)
 		)
 		(stroke
 			(width 0)
@@ -907,8 +843,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 129.54)
-			(xy 91.44 129.54)
+			(xy 88.9 129.54) (xy 91.44 129.54)
 		)
 		(stroke
 			(width 0)
@@ -918,8 +853,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 109.22)
-			(xy 91.44 109.22)
+			(xy 88.9 109.22) (xy 91.44 109.22)
 		)
 		(stroke
 			(width 0)
@@ -929,8 +863,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 48.26)
-			(xy 124.46 48.26)
+			(xy 121.92 48.26) (xy 124.46 48.26)
 		)
 		(stroke
 			(width 0)
@@ -940,8 +873,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 144.78)
-			(xy 91.44 144.78)
+			(xy 88.9 144.78) (xy 91.44 144.78)
 		)
 		(stroke
 			(width 0)
@@ -1629,1002 +1561,148 @@
 		)
 		(uuid "ff7798b6-c166-464c-ae40-60754ee9ff1e")
 	)
-	(sheet
-		(at 72.39 78.74)
-		(size 16.51 76.2)
+	(symbol
+		(lib_id "Mechanical:Fiducial")
+		(at 237.49 129.54 0)
+		(unit 1)
+		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
+		(in_pos_files yes)
 		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "74ed1a70-7190-47d6-a9c3-a5266bd976cf")
-		(property "Sheetname" "MCU"
-			(at 72.39 78.0284 0)
+		(uuid "0cda589a-e046-41c6-b371-beed124b9f89")
+		(property "Reference" "FID2"
+			(at 237.49 124.46 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "mcu.kicad_sch"
-			(at 72.39 155.702 0)
+		(property "Value" "Fiducial"
+			(at 237.49 126.365 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left top)
 			)
 		)
-		(pin "VBUS" passive
-			(at 88.9 81.28 0)
+		(property "Footprint" "Fiducial:Fiducial_1mm_Mask2mm"
+			(at 237.49 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
-			(uuid "f8963955-a5a9-4925-88c5-a82d34d5b966")
 		)
-		(pin "SPI_SCLK" output
-			(at 88.9 83.82 0)
+		(property "Datasheet" ""
+			(at 237.49 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
-			(uuid "46b2d1ee-0abf-466f-828e-42c3a83f0142")
 		)
-		(pin "SPI_MOSI" output
-			(at 88.9 86.36 0)
+		(property "Description" "Fiducial Marker"
+			(at 237.49 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
-			(uuid "9cddd7bb-cb9a-4614-9494-1b971f2e9f22")
-		)
-		(pin "SPI_MISO" input
-			(at 88.9 88.9 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "a108908e-a35f-47b0-aadd-6febb3c2bb97")
-		)
-		(pin "DRDY_MAG2" input
-			(at 88.9 91.44 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "4b7e15e5-8ade-4858-838b-28eb20e8f3b7")
-		)
-		(pin "ACC_SCLK" output
-			(at 88.9 93.98 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "79153269-6558-4847-b4bf-f10dc150382e")
-		)
-		(pin "ACC_MOSI" output
-			(at 88.9 96.52 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "b77c64dc-843f-4a17-88a3-dec8bf9186af")
-		)
-		(pin "ACC_MISO" input
-			(at 88.9 99.06 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "a3424bf4-07ab-4878-9e07-be5920f7d243")
-		)
-		(pin "CS_ACC1" output
-			(at 88.9 101.6 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "d6d37215-77f1-4131-96df-72b35fb593b9")
-		)
-		(pin "CS_ACC2" output
-			(at 88.9 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "07b4b710-5f2f-467c-8bbe-a34438445be1")
-		)
-		(pin "CS_IMU" output
-			(at 88.9 106.68 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "934047c0-bef0-43c7-a446-6bbac50dab09")
-		)
-		(pin "IMU_INT" input
-			(at 88.9 109.22 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "49305236-a432-4dff-ae91-de743f2a397e")
-		)
-		(pin "UART_TX" output
-			(at 88.9 111.76 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "0670a5eb-583d-492d-b559-51830a8358bf")
-		)
-		(pin "UART_RX" input
-			(at 88.9 114.3 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "d37dd907-5cad-439d-b992-130ec7785221")
-		)
-		(pin "QUIET" output
-			(at 88.9 116.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "fc3ab7f5-8d07-40c4-8c10-aee3cf550e4d")
-		)
-		(pin "CS_MAG1" output
-			(at 88.9 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "fa09915e-411f-4f26-b6f9-abf67e955b93")
-		)
-		(pin "CS_MAG2" output
-			(at 88.9 121.92 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "738f6a2d-14f6-4198-a8cc-e20edcfb7273")
-		)
-		(pin "CS_MAG3" output
-			(at 88.9 124.46 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "21934e3e-13b6-4c1b-b9ab-8a573bbe36f1")
-		)
-		(pin "DRDY_MAG1" input
-			(at 88.9 127 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "bab06539-020a-4ad5-9bfa-67ecda1b00f0")
-		)
-		(pin "DRDY_MAG3" input
-			(at 88.9 129.54 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "30947abc-6c4f-41ce-a237-a60962e6166f")
-		)
-		(pin "AVDD_EN1" output
-			(at 88.9 132.08 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "7a3df90f-6a1a-4298-a153-e6b77ace4464")
-		)
-		(pin "AVDD_EN2" output
-			(at 88.9 134.62 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "29878d50-8ef0-4bd3-94a9-5c6b29966630")
-		)
-		(pin "AVDD_EN3" output
-			(at 88.9 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "eee91387-3b19-401c-96dd-267274ef4859")
-		)
-		(pin "TEMP_MAG1" input
-			(at 88.9 139.7 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "2808c226-f9a1-4e26-a8d3-e4ab2468b866")
-		)
-		(pin "TEMP_MAG2" input
-			(at 88.9 142.24 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "ff75a610-fad0-46af-92de-7efcb297f3ca")
-		)
-		(pin "TEMP_MAG3" input
-			(at 88.9 144.78 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "c03e2949-a4ec-41d9-9e7e-d26a640a14bf")
-		)
-		(pin "CS_GYRO" output
-			(at 88.9 147.32 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "8e393318-0de0-4fa4-8a11-c2cb2f1ebab7")
-		)
-		(pin "GYRO_RST" output
-			(at 88.9 149.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "088680c4-cfa8-47f9-910e-a6157a635283")
-		)
-		(pin "GYRO_DRY" input
-			(at 88.9 152.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "c9e204b9-9ad9-437e-a2cc-4dcf5b25aa6f")
 		)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "6")
+					(reference "FID2")
+					(unit 1)
 				)
 			)
 		)
 	)
-	(sheet
-		(at 165.1 127)
-		(size 13.97 15.24)
-		(fields_autoplaced)
+	(symbol
+		(lib_id "Mechanical:Fiducial")
+		(at 237.49 135.89 0)
+		(unit 1)
+		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
+		(in_pos_files yes)
 		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "b2711a26-030f-429c-9044-e78e55c23aa7")
-		(property "Sheetname" "INTERFACE"
-			(at 165.1 126.2884 0)
+		(uuid "26a2ce9c-52e8-41c6-999e-6c56c0cb18e9")
+		(property "Reference" "FID3"
+			(at 237.49 130.81 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "interface.kicad_sch"
-			(at 165.1 142.8246 0)
+		(property "Value" "Fiducial"
+			(at 237.49 132.715 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left top)
 			)
 		)
-		(pin "UART_TX" input
-			(at 179.07 129.54 0)
+		(property "Footprint" "Fiducial:Fiducial_1mm_Mask2mm"
+			(at 237.49 135.89 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
-			(uuid "e308af5b-df09-436b-92f4-6e6547d15de7")
 		)
-		(pin "UART_RX" output
-			(at 179.07 132.08 0)
+		(property "Datasheet" ""
+			(at 237.49 135.89 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
-			(uuid "a3ffb253-b5a6-41a8-83ec-f077646dc3bb")
 		)
-		(pin "EN" output
-			(at 179.07 134.62 0)
+		(property "Description" "Fiducial Marker"
+			(at 237.49 135.89 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
-			(uuid "161e409e-91cd-4ea1-b995-b2edebf04fc3")
-		)
-		(pin "QUIET" input
-			(at 179.07 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "7f360887-ca5d-4124-986c-3afeb8fe7ff7")
-		)
-		(pin "5V_FFC" passive
-			(at 179.07 139.7 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "2ed61c9e-d83e-474e-b084-a56e5ad5dea8")
 		)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "8")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 205.74 39.37)
-		(size 12.7 11.43)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "c2de824e-414e-4911-9215-11ba1d4820ab")
-		(property "Sheetname" "POWER"
-			(at 205.74 38.6584 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "power.kicad_sch"
-			(at 205.74 51.3846 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(pin "5V_FFC" passive
-			(at 218.44 41.91 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "c72fde94-f32a-40e2-9373-7f2c9b6a1fc0")
-		)
-		(pin "VBUS" passive
-			(at 218.44 44.45 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "d672fa18-0540-4a58-98fb-f37b1d23561b")
-		)
-		(pin "EN" input
-			(at 218.44 46.99 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "4f2779f3-2507-40df-96ad-ddbf889398b6")
-		)
-		(instances
-			(project "attinav"
-				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "5")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 140.97 35.56)
-		(size 12.7 20.32)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "d9357c92-db6f-4476-a22d-cae99ea83739")
-		(property "Sheetname" "MAG3"
-			(at 140.97 34.8484 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "mag.kicad_sch"
-			(at 140.97 56.4646 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(pin "SCLK" input
-			(at 153.67 38.1 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "adb5cddb-c5ad-46d7-acc5-20fd623b03dc")
-		)
-		(pin "MOSI" input
-			(at 153.67 40.64 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "5da89ec0-59f7-4635-9b0e-cd40b72748da")
-		)
-		(pin "MISO" output
-			(at 153.67 43.18 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "f9f95c35-8510-4e3e-bd3b-8d5846755608")
-		)
-		(pin "SSN" input
-			(at 153.67 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "e9f1938a-a14e-4a33-83d1-b0f9a3ac4340")
-		)
-		(pin "DRDY" output
-			(at 153.67 48.26 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "4fee4290-0405-4b2c-a988-05ee5304cce8")
-		)
-		(pin "AVDD_EN" input
-			(at 153.67 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "d2ee55b4-aeb9-48ee-99f2-ee06c12128bd")
-		)
-		(pin "TEMP" output
-			(at 153.67 53.34 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "47592173-3310-4fa3-9190-f4156551518e")
-		)
-		(instances
-			(project "attinav"
-				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "4")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 165.1 91.44)
-		(size 13.97 26.67)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "dc9c791f-d4e3-443f-8058-7fffc995b22d")
-		(property "Sheetname" "ACCEL"
-			(at 165.1 90.7284 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "accel.kicad_sch"
-			(at 165.1 118.618 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(pin "ACC_SCLK" input
-			(at 179.07 93.98 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "b719ed21-53d1-42a0-b62f-1cf548fc83ae")
-		)
-		(pin "ACC_MOSI" input
-			(at 179.07 96.52 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "72bfaf45-9edb-42ce-ab3f-ce9d42bd6b48")
-		)
-		(pin "ACC_MISO" output
-			(at 179.07 99.06 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "d551a9e6-05bf-4c23-8567-c5b1c61381d3")
-		)
-		(pin "CS_ACC1" input
-			(at 179.07 101.6 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "618f6ad6-0fe6-47e2-8c1d-cbc83cf4e70c")
-		)
-		(pin "CS_ACC2" input
-			(at 179.07 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "f6ad2059-bc10-4cfa-80a7-9bd1d0f5a5ca")
-		)
-		(pin "CS_IMU" input
-			(at 179.07 106.68 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "bc5a96e5-6a8d-4381-8db3-85223ea70f95")
-		)
-		(pin "IMU_INT" output
-			(at 179.07 109.22 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "a9e65c87-1fa7-46e1-9638-c8ad93b1d199")
-		)
-		(pin "CS_GYRO" input
-			(at 179.07 111.76 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "4aa27ee9-8a08-4d1c-909f-ae7d583599f0")
-		)
-		(pin "GYRO_RST" input
-			(at 179.07 114.3 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "5c8a31be-86a6-4cef-87d5-974a70f4d388")
-		)
-		(pin "GYRO_DRY" output
-			(at 179.07 116.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "d021764d-0944-48ee-873f-2acc139316e8")
-		)
-		(instances
-			(project "attinav"
-				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "7")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 109.22 35.56)
-		(size 12.7 20.32)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "f1c730a6-c73a-4de0-8fe1-cf5df0d328a6")
-		(property "Sheetname" "MAG2"
-			(at 109.22 34.8484 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "mag.kicad_sch"
-			(at 109.22 56.4646 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(pin "SCLK" input
-			(at 121.92 38.1 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "5510c7f9-8496-494c-82c0-53396598bd7a")
-		)
-		(pin "MOSI" input
-			(at 121.92 40.64 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "99c82c3c-3652-470e-bfad-3a2b54dbcd89")
-		)
-		(pin "MISO" output
-			(at 121.92 43.18 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "377531fd-8a82-4fa6-a834-17ff9d5b7eea")
-		)
-		(pin "SSN" input
-			(at 121.92 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "dbb0e9d7-cc9c-4cfc-9fb6-b59cd27d8038")
-		)
-		(pin "DRDY" output
-			(at 121.92 48.26 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "8b57adf7-2698-4ef6-8f31-85943ef85c1c")
-		)
-		(pin "AVDD_EN" input
-			(at 121.92 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "73616683-4143-46b0-802a-d7b6db3f7273")
-		)
-		(pin "TEMP" output
-			(at 121.92 53.34 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "80d8a3fc-04e5-49f6-91b2-29e040853fce")
-		)
-		(instances
-			(project "attinav"
-				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "3")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 77.47 35.56)
-		(size 12.7 20.32)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "f9166664-a41f-4710-a4fb-7bb33f03bc54")
-		(property "Sheetname" "MAG1"
-			(at 77.47 34.8484 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "mag.kicad_sch"
-			(at 77.47 56.4646 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(pin "SCLK" input
-			(at 90.17 38.1 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "c39865db-51d7-44c5-a3af-7c6c42a1cf7a")
-		)
-		(pin "MOSI" input
-			(at 90.17 40.64 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "ceeaf003-085d-4a27-9842-d702999a4377")
-		)
-		(pin "MISO" output
-			(at 90.17 43.18 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "f4fa8fec-076b-4e36-a313-747be90282ae")
-		)
-		(pin "SSN" input
-			(at 90.17 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "5bef0eee-25e1-41ef-8003-fea8f9fdc2d8")
-		)
-		(pin "DRDY" output
-			(at 90.17 48.26 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "669dee2b-201a-4186-8fa2-3922f241a5ce")
-		)
-		(pin "AVDD_EN" input
-			(at 90.17 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "37c12712-3457-4f7e-9741-afa5d7c2e41a")
-		)
-		(pin "TEMP" output
-			(at 90.17 53.34 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-			(uuid "476859eb-e2ef-44c3-b15e-15ba01b5291c")
-		)
-		(instances
-			(project "attinav"
-				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(page "2")
+					(reference "FID3")
+					(unit 1)
 				)
 			)
 		)
@@ -2633,11 +1711,13 @@
 		(lib_id "Mechanical:MountingHole")
 		(at 237.49 109.22 0)
 		(unit 1)
+		(body_style 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board yes)
+		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced)
+		(fields_autoplaced yes)
 		(uuid "477c08f5-d033-4cf0-b6ac-8d192f352f12")
 		(property "Reference" "H3"
 			(at 240.03 107.9499 0)
@@ -2694,8 +1774,6 @@
 				)
 			)
 		)
-		(body_style 1)
-		(in_pos_files yes)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
@@ -2706,14 +1784,89 @@
 		)
 	)
 	(symbol
-		(lib_id "Mechanical:MountingHole")
-		(at 237.49 90.17 0)
+		(lib_id "Mechanical:Fiducial")
+		(at 237.49 123.19 0)
 		(unit 1)
+		(body_style 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board yes)
+		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced)
+		(uuid "818cbcf9-883e-4147-a9be-47cedc016df7")
+		(property "Reference" "FID1"
+			(at 237.49 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Fiducial"
+			(at 237.49 120.015 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Fiducial:Fiducial_1mm_Mask2mm"
+			(at 237.49 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 237.49 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Fiducial Marker"
+			(at 237.49 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
+					(reference "FID1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:MountingHole")
+		(at 237.49 90.17 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
 		(uuid "83d072ec-612d-4c8b-8455-172e5dcbff71")
 		(property "Reference" "H1"
 			(at 240.03 88.8999 0)
@@ -2770,8 +1923,6 @@
 				)
 			)
 		)
-		(body_style 1)
-		(in_pos_files yes)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
@@ -2785,11 +1936,13 @@
 		(lib_id "Mechanical:MountingHole")
 		(at 237.49 115.57 0)
 		(unit 1)
+		(body_style 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board yes)
+		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced)
+		(fields_autoplaced yes)
 		(uuid "9f9f0f20-1aa5-4b6f-af61-66bb60cf2c08")
 		(property "Reference" "H4"
 			(at 240.03 114.2999 0)
@@ -2846,8 +1999,6 @@
 				)
 			)
 		)
-		(body_style 1)
-		(in_pos_files yes)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
@@ -2861,11 +2012,13 @@
 		(lib_id "Mechanical:MountingHole")
 		(at 237.49 97.79 0)
 		(unit 1)
+		(body_style 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board yes)
+		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced)
+		(fields_autoplaced yes)
 		(uuid "c5a77667-4e15-49a4-9a1e-e4125ef24bc7")
 		(property "Reference" "H2"
 			(at 240.03 96.5199 0)
@@ -2922,8 +2075,6 @@
 				)
 			)
 		)
-		(body_style 1)
-		(in_pos_files yes)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
@@ -2933,190 +2084,1010 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mechanical:Fiducial")
-		(at 237.49 123.19 0)
-		(unit 1)
+	(sheet
+		(at 72.39 78.74)
+		(size 16.51 76.2)
+		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "818cbcf9-883e-4147-a9be-47cedc016df7")
-		(property "Reference" "FID1"
-			(at 237.49 118.11 0)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "74ed1a70-7190-47d6-a9c3-a5266bd976cf")
+		(property "Sheetname" "MCU"
+			(at 72.39 78.0284 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left bottom)
 			)
 		)
-		(property "Value" "Fiducial"
-			(at 237.49 120.015 0)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 72.39 155.702 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left top)
 			)
 		)
-		(property "Footprint" "Fiducial:Fiducial_1mm_Mask2mm"
-			(at 237.49 123.19 0)
-			(hide yes)
+		(pin "VBUS" passive
+			(at 88.9 81.28 0)
+			(uuid "f8963955-a5a9-4925-88c5-a82d34d5b966")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
-		(property "Datasheet" ""
-			(at 237.49 123.19 0)
-			(hide yes)
+		(pin "SPI_SCLK" output
+			(at 88.9 83.82 0)
+			(uuid "46b2d1ee-0abf-466f-828e-42c3a83f0142")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
-		(property "Description" "Fiducial Marker"
-			(at 237.49 123.19 0)
-			(hide yes)
+		(pin "SPI_MOSI" output
+			(at 88.9 86.36 0)
+			(uuid "9cddd7bb-cb9a-4614-9494-1b971f2e9f22")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
+			)
+		)
+		(pin "SPI_MISO" input
+			(at 88.9 88.9 0)
+			(uuid "a108908e-a35f-47b0-aadd-6febb3c2bb97")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DRDY_MAG2" input
+			(at 88.9 91.44 0)
+			(uuid "4b7e15e5-8ade-4858-838b-28eb20e8f3b7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ACC_SCLK" output
+			(at 88.9 93.98 0)
+			(uuid "79153269-6558-4847-b4bf-f10dc150382e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ACC_MOSI" output
+			(at 88.9 96.52 0)
+			(uuid "b77c64dc-843f-4a17-88a3-dec8bf9186af")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ACC_MISO" input
+			(at 88.9 99.06 0)
+			(uuid "a3424bf4-07ab-4878-9e07-be5920f7d243")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_ACC1" output
+			(at 88.9 101.6 0)
+			(uuid "d6d37215-77f1-4131-96df-72b35fb593b9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_ACC2" output
+			(at 88.9 104.14 0)
+			(uuid "07b4b710-5f2f-467c-8bbe-a34438445be1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_IMU" output
+			(at 88.9 106.68 0)
+			(uuid "934047c0-bef0-43c7-a446-6bbac50dab09")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "IMU_INT" input
+			(at 88.9 109.22 0)
+			(uuid "49305236-a432-4dff-ae91-de743f2a397e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "UART_TX" output
+			(at 88.9 111.76 0)
+			(uuid "0670a5eb-583d-492d-b559-51830a8358bf")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "UART_RX" input
+			(at 88.9 114.3 0)
+			(uuid "d37dd907-5cad-439d-b992-130ec7785221")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "QUIET" output
+			(at 88.9 116.84 0)
+			(uuid "fc3ab7f5-8d07-40c4-8c10-aee3cf550e4d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_MAG1" output
+			(at 88.9 119.38 0)
+			(uuid "fa09915e-411f-4f26-b6f9-abf67e955b93")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_MAG2" output
+			(at 88.9 121.92 0)
+			(uuid "738f6a2d-14f6-4198-a8cc-e20edcfb7273")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_MAG3" output
+			(at 88.9 124.46 0)
+			(uuid "21934e3e-13b6-4c1b-b9ab-8a573bbe36f1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DRDY_MAG1" input
+			(at 88.9 127 0)
+			(uuid "bab06539-020a-4ad5-9bfa-67ecda1b00f0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DRDY_MAG3" input
+			(at 88.9 129.54 0)
+			(uuid "30947abc-6c4f-41ce-a237-a60962e6166f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "AVDD_EN1" output
+			(at 88.9 132.08 0)
+			(uuid "7a3df90f-6a1a-4298-a153-e6b77ace4464")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "AVDD_EN2" output
+			(at 88.9 134.62 0)
+			(uuid "29878d50-8ef0-4bd3-94a9-5c6b29966630")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "AVDD_EN3" output
+			(at 88.9 137.16 0)
+			(uuid "eee91387-3b19-401c-96dd-267274ef4859")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TEMP_MAG1" input
+			(at 88.9 139.7 0)
+			(uuid "2808c226-f9a1-4e26-a8d3-e4ab2468b866")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TEMP_MAG2" input
+			(at 88.9 142.24 0)
+			(uuid "ff75a610-fad0-46af-92de-7efcb297f3ca")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TEMP_MAG3" input
+			(at 88.9 144.78 0)
+			(uuid "c03e2949-a4ec-41d9-9e7e-d26a640a14bf")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_GYRO" output
+			(at 88.9 147.32 0)
+			(uuid "8e393318-0de0-4fa4-8a11-c2cb2f1ebab7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_RST" output
+			(at 88.9 149.86 0)
+			(uuid "088680c4-cfa8-47f9-910e-a6157a635283")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_DRY" input
+			(at 88.9 152.4 0)
+			(uuid "c9e204b9-9ad9-437e-a2cc-4dcf5b25aa6f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
 			)
 		)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(reference "FID1")
-					(unit 1)
+					(page "6")
 				)
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mechanical:Fiducial")
-		(at 237.49 129.54 0)
-		(unit 1)
+	(sheet
+		(at 165.1 127)
+		(size 13.97 15.24)
+		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0cda589a-e046-41c6-b371-beed124b9f89")
-		(property "Reference" "FID2"
-			(at 237.49 124.46 0)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b2711a26-030f-429c-9044-e78e55c23aa7")
+		(property "Sheetname" "INTERFACE"
+			(at 165.1 126.2884 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left bottom)
 			)
 		)
-		(property "Value" "Fiducial"
-			(at 237.49 126.365 0)
+		(property "Sheetfile" "interface.kicad_sch"
+			(at 165.1 142.8246 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left top)
 			)
 		)
-		(property "Footprint" "Fiducial:Fiducial_1mm_Mask2mm"
-			(at 237.49 129.54 0)
-			(hide yes)
+		(pin "UART_TX" input
+			(at 179.07 129.54 0)
+			(uuid "e308af5b-df09-436b-92f4-6e6547d15de7")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
-		(property "Datasheet" ""
-			(at 237.49 129.54 0)
-			(hide yes)
+		(pin "UART_RX" output
+			(at 179.07 132.08 0)
+			(uuid "a3ffb253-b5a6-41a8-83ec-f077646dc3bb")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
-		(property "Description" "Fiducial Marker"
-			(at 237.49 129.54 0)
-			(hide yes)
+		(pin "EN" output
+			(at 179.07 134.62 0)
+			(uuid "161e409e-91cd-4ea1-b995-b2edebf04fc3")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
+			)
+		)
+		(pin "QUIET" input
+			(at 179.07 137.16 0)
+			(uuid "7f360887-ca5d-4124-986c-3afeb8fe7ff7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "5V_FFC" passive
+			(at 179.07 139.7 0)
+			(uuid "2ed61c9e-d83e-474e-b084-a56e5ad5dea8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
 			)
 		)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(reference "FID2")
-					(unit 1)
+					(page "8")
 				)
 			)
 		)
 	)
-	(symbol
-		(lib_id "Mechanical:Fiducial")
-		(at 237.49 135.89 0)
-		(unit 1)
+	(sheet
+		(at 205.74 39.37)
+		(size 12.7 11.43)
+		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "26a2ce9c-52e8-41c6-999e-6c56c0cb18e9")
-		(property "Reference" "FID3"
-			(at 237.49 130.81 0)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c2de824e-414e-4911-9215-11ba1d4820ab")
+		(property "Sheetname" "POWER"
+			(at 205.74 38.6584 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left bottom)
 			)
 		)
-		(property "Value" "Fiducial"
-			(at 237.49 132.715 0)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 205.74 51.3846 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left top)
 			)
 		)
-		(property "Footprint" "Fiducial:Fiducial_1mm_Mask2mm"
-			(at 237.49 135.89 0)
-			(hide yes)
+		(pin "5V_FFC" passive
+			(at 218.44 41.91 0)
+			(uuid "c72fde94-f32a-40e2-9373-7f2c9b6a1fc0")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
-		(property "Datasheet" ""
-			(at 237.49 135.89 0)
-			(hide yes)
+		(pin "VBUS" passive
+			(at 218.44 44.45 0)
+			(uuid "d672fa18-0540-4a58-98fb-f37b1d23561b")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
-		(property "Description" "Fiducial Marker"
-			(at 237.49 135.89 0)
-			(hide yes)
+		(pin "EN" input
+			(at 218.44 46.99 0)
+			(uuid "4f2779f3-2507-40df-96ad-ddbf889398b6")
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 		(instances
 			(project "attinav"
 				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
-					(reference "FID3")
-					(unit 1)
+					(page "5")
 				)
 			)
 		)
 	)
-	(embedded_fonts no)
+	(sheet
+		(at 140.97 35.56)
+		(size 12.7 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "d9357c92-db6f-4476-a22d-cae99ea83739")
+		(property "Sheetname" "MAG3"
+			(at 140.97 34.8484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mag.kicad_sch"
+			(at 140.97 56.4646 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "SCLK" input
+			(at 153.67 38.1 0)
+			(uuid "adb5cddb-c5ad-46d7-acc5-20fd623b03dc")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "MOSI" input
+			(at 153.67 40.64 0)
+			(uuid "5da89ec0-59f7-4635-9b0e-cd40b72748da")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "MISO" output
+			(at 153.67 43.18 0)
+			(uuid "f9f95c35-8510-4e3e-bd3b-8d5846755608")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "SSN" input
+			(at 153.67 45.72 0)
+			(uuid "e9f1938a-a14e-4a33-83d1-b0f9a3ac4340")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DRDY" output
+			(at 153.67 48.26 0)
+			(uuid "4fee4290-0405-4b2c-a988-05ee5304cce8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "AVDD_EN" input
+			(at 153.67 50.8 0)
+			(uuid "d2ee55b4-aeb9-48ee-99f2-ee06c12128bd")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TEMP" output
+			(at 153.67 53.34 0)
+			(uuid "47592173-3310-4fa3-9190-f4156551518e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 165.1 91.44)
+		(size 13.97 26.67)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "dc9c791f-d4e3-443f-8058-7fffc995b22d")
+		(property "Sheetname" "ACCEL"
+			(at 165.1 90.7284 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "accel.kicad_sch"
+			(at 165.1 118.618 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "ACC_SCLK" input
+			(at 179.07 93.98 0)
+			(uuid "b719ed21-53d1-42a0-b62f-1cf548fc83ae")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ACC_MOSI" input
+			(at 179.07 96.52 0)
+			(uuid "72bfaf45-9edb-42ce-ab3f-ce9d42bd6b48")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ACC_MISO" output
+			(at 179.07 99.06 0)
+			(uuid "d551a9e6-05bf-4c23-8567-c5b1c61381d3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_ACC1" input
+			(at 179.07 101.6 0)
+			(uuid "618f6ad6-0fe6-47e2-8c1d-cbc83cf4e70c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_ACC2" input
+			(at 179.07 104.14 0)
+			(uuid "f6ad2059-bc10-4cfa-80a7-9bd1d0f5a5ca")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_IMU" input
+			(at 179.07 106.68 0)
+			(uuid "bc5a96e5-6a8d-4381-8db3-85223ea70f95")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "IMU_INT" output
+			(at 179.07 109.22 0)
+			(uuid "a9e65c87-1fa7-46e1-9638-c8ad93b1d199")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CS_GYRO" input
+			(at 179.07 111.76 0)
+			(uuid "4aa27ee9-8a08-4d1c-909f-ae7d583599f0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_RST" input
+			(at 179.07 114.3 0)
+			(uuid "5c8a31be-86a6-4cef-87d5-974a70f4d388")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "GYRO_DRY" output
+			(at 179.07 116.84 0)
+			(uuid "d021764d-0944-48ee-873f-2acc139316e8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 109.22 35.56)
+		(size 12.7 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "f1c730a6-c73a-4de0-8fe1-cf5df0d328a6")
+		(property "Sheetname" "MAG2"
+			(at 109.22 34.8484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mag.kicad_sch"
+			(at 109.22 56.4646 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "SCLK" input
+			(at 121.92 38.1 0)
+			(uuid "5510c7f9-8496-494c-82c0-53396598bd7a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "MOSI" input
+			(at 121.92 40.64 0)
+			(uuid "99c82c3c-3652-470e-bfad-3a2b54dbcd89")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "MISO" output
+			(at 121.92 43.18 0)
+			(uuid "377531fd-8a82-4fa6-a834-17ff9d5b7eea")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "SSN" input
+			(at 121.92 45.72 0)
+			(uuid "dbb0e9d7-cc9c-4cfc-9fb6-b59cd27d8038")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DRDY" output
+			(at 121.92 48.26 0)
+			(uuid "8b57adf7-2698-4ef6-8f31-85943ef85c1c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "AVDD_EN" input
+			(at 121.92 50.8 0)
+			(uuid "73616683-4143-46b0-802a-d7b6db3f7273")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TEMP" output
+			(at 121.92 53.34 0)
+			(uuid "80d8a3fc-04e5-49f6-91b2-29e040853fce")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 77.47 35.56)
+		(size 12.7 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "f9166664-a41f-4710-a4fb-7bb33f03bc54")
+		(property "Sheetname" "MAG1"
+			(at 77.47 34.8484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mag.kicad_sch"
+			(at 77.47 56.4646 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "SCLK" input
+			(at 90.17 38.1 0)
+			(uuid "c39865db-51d7-44c5-a3af-7c6c42a1cf7a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "MOSI" input
+			(at 90.17 40.64 0)
+			(uuid "ceeaf003-085d-4a27-9842-d702999a4377")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "MISO" output
+			(at 90.17 43.18 0)
+			(uuid "f4fa8fec-076b-4e36-a313-747be90282ae")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "SSN" input
+			(at 90.17 45.72 0)
+			(uuid "5bef0eee-25e1-41ef-8003-fea8f9fdc2d8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "DRDY" output
+			(at 90.17 48.26 0)
+			(uuid "669dee2b-201a-4186-8fa2-3922f241a5ce")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "AVDD_EN" input
+			(at 90.17 50.8 0)
+			(uuid "37c12712-3457-4f7e-9741-afa5d7c2e41a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "TEMP" output
+			(at 90.17 53.34 0)
+			(uuid "476859eb-e2ef-44c3-b15e-15ba01b5291c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "attinav"
+				(path "/17390514-7eab-48d7-a075-d99e4047bcae"
+					(page "2")
+				)
+			)
+		)
+	)
 	(sheet_instances
 		(path "/"
 			(page "1")
 		)
 	)
+	(embedded_fonts no)
 )

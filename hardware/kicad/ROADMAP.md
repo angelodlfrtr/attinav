@@ -1292,8 +1292,7 @@ dedicated Pt1000 footprint at their old positions; counts and copper are unchang
 The figures below hold for the board after that.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test,
 after the changes of 2026-12-22: 0 errors, 0 unconnected items, 6 design-rule warnings
-and 3 schematic-parity warnings. The three: FID1–FID3 are excluded from the BOM on the
-board while their symbols still say "in BOM"; untick it in the schematic. The Konnect
+and no schematic-parity warning (FID1–FID3 are out of the BOM on both sides). The Konnect
 footprint refresh of that day had dropped the pin function and pin type of the pads of
 L1–L9, U2, U4 and U6 and left twelve library-mismatch warnings; KiCad's own "Update
 Footprints from Library" and "Update PCB from Schematic", run by hand the same day,
