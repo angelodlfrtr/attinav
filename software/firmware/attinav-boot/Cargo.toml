@@ -1,6 +1,6 @@
 [package]
 name = "attinav-boot"
-description = "embassy-boot bootloader for the Attinav Rev B board: swaps in firmware images staged by the application over USB / the carrier UART, with rollback"
+description = "embassy-boot bootloader for the Attinav Rev A board: swaps in firmware images staged by the application over USB / the carrier UART, with rollback"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

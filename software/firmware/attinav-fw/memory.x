@@ -1,4 +1,4 @@
-/* Attinav Rev B application memory map — must agree with attinav-boot/memory.x.
+/* Attinav Rev A application memory map — must agree with attinav-boot/memory.x.
  *
  * STM32U575RG: 1 MiB flash in two 512 KiB banks of 8 KiB pages, 768 KiB SRAM (SRAM1..3 contiguous).
  *

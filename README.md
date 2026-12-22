@@ -9,11 +9,11 @@ and the housing are separate.
 
 | part | state |
 |---|---|
-| Hardware Rev B | schematic complete, PCB WIP |
+| Hardware Rev A | schematic complete, PCB WIP |
 | Firmware | builds, lints and tests clean, never run on hardware |
 | Desktop client | builds, lints and tests clean against the built-in simulator, not yet run against hardware |
 
-## Hardware (Rev B)
+## Hardware (Rev A)
 
 - STM32U575RGT6 (Cortex-M33, 160 MHz, 1 MiB flash, 768 KiB SRAM)
 - 3 × PNI RM3100 magneto-inductive triads (gradiometer: nearby iron shows as disagreement)

@@ -1,6 +1,6 @@
 # Attinav host protocol — version 1
 
-Normative description of the binary protocol spoken by the Attinav Rev B firmware on both of its
+Normative description of the binary protocol spoken by the Attinav Rev A firmware on both of its
 host links: the USB CDC-ACM port and the carrier UART (LPUART1). The reference implementation is
 `attinav-core/src/protocol.rs`; when this document and the code disagree, the code is the bug
 unless this document is clearly out of date. Bump `PROTOCOL_VERSION` (`attinav-core/src/lib.rs`)
@@ -293,7 +293,7 @@ device rejects a `Calibration` that is not (`BadPayload`).
 |-------:|-----:|--------------------|------------------------------------------------------|
 |      0 |    1 | `protocol`         | 1                                                    |
 |      1 |    3 | `firmware`         | major, minor, patch                                  |
-|      4 |    1 | `hardware_rev`     | 2 = Rev B                                            |
+|      4 |    1 | `hardware_rev`     | 1 = Rev A                                            |
 |      5 |   12 | `uid`              | MCU unique id (96 bits)                              |
 |     17 |    4 | `uptime_ms`        |                                                      |
 |     21 |    4 | `calibration_id`   | 0 = none                                             |

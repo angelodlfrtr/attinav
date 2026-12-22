@@ -1,6 +1,6 @@
-# Attinav Rev B — roadmap
+# Attinav Rev A — roadmap
 
-Sequence, status and decisions for the Rev B redesign.
+Sequence, status and decisions for the Rev A board.
 Technical rationale lives in [README.md](README.md) — this file is the plan.
 
 **Scope: this repo covers the AHRS sensor module only.** Not a complete instrument.
@@ -16,12 +16,12 @@ the module depends on, not a design. See also
 
 | Decision | Choice | Notes |
 |---|---|---|
-| Rev B approach | **Full 3× board directly**, no 1× prototype | Risk shifted into the design — see [Risk register](#risk-register) |
+| Approach | **Full 3× board directly**, no 1× prototype | Risk shifted into the design — see [Risk register](#risk-register) |
 | Magnetometer | 3× PNI RM3100 sensor suite | Gradiometry + voting |
 | Accelerometer | 2× Murata SCA3300-D01, Mode 4 | `\|a\|=1g` is a free third vote |
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q = LDO only; LCSC C5270980), U585RIT6 pin-identical drop-in; **no SMPS, no inductor** | **On-device calibration is a requirement, not a fallback.** The SMPS is a switching regulator — forbidden by the no-buck rule, and moot since the core sleeps during integration. Non-Q preferred; a Q variant is acceptable wired LDO-only per AN5373, since non-Q LQFP-64 (RIT6) is out of stock at LCSC |
 | Gyro | 1× TDK ICM-42688-P + 1× Murata SCH16T-K20 | ICM: motion gating only, not azimuth. SCH16T (added 2026-12): dynamic attitude reference for ROV use — see 1.6 |
-| Dropped | SCHA63T, DRV425, ADXL355, LM94021, crystal, **2× TMP117**, **PMOS `/EN` gate (Q1)** | Reasons in README. TMP117: the SCA3300 die sensor is the correct compensation source. PMOS: the LDO's EN pin does the job |
+| Not used | SCHA63T, DRV425, ADXL355, LM94021, crystal, **2× TMP117**, **PMOS `/EN` gate** | Reasons in README. TMP117: the SCA3300 die sensor is the correct compensation source. PMOS: the LDO's EN pin does the job |
 | PB5 (U9 pin 57) | **Tied to GND** (2026-12-21) | Left floating, a high level on PB5 can switch a 5.1 kΩ pull-down onto PA15 = `QUIET` after reset (DS13737 Rev 10, Table 26, note 4) — see Phase 4, MCU pin table |
 | 3D scan / LiDAR integration | **Parked** | Carrier-level feature, needs no module changes |
 | Smartphone | **Bench tool + reference source only** | Magnetic screening and IGRF/solar lookup. **No app to be written** — on-device solving makes it redundant, and the cave ecosystem is Android |
@@ -208,7 +208,7 @@ Dowels must be **non-magnetic** — brass or ceramic.
 | 5 V | carrier → AHRS | power |
 | GND | — | — |
 | UART TX / RX | bidirectional | commands + shot data |
-| `/EN` | carrier → AHRS | power gate — **drives the LDO's EN pin**; Rev A's PMOS (Q1) is dropped |
+| `/EN` | carrier → AHRS | power gate — **drives the LDO's EN pin**; no PMOS switch |
 | `QUIET` | **AHRS → carrier** | open-drain, asserted during magnetic integration |
 
 Six signals on an **8-pin, 1.0 mm pitch FFC with flip-latch connectors on both boards**.
@@ -234,7 +234,7 @@ tolerance reach the bonded board. That one requirement decides the options:
 | Option | Verdict | Why |
 |---|---|---|
 | Castellated edges (module soldered onto the carrier) | ✗ | Carrier becomes the structural reference: laser→chassis→carrier→solder→AHRS through a flexing board. Also puts carrier copper and return currents under the coil zone |
-| Pin headers / stacking sockets (Rev A's J2–J5) | ✗ | Rigid coupling; friction contacts go intermittent under knocks; mating force loads the bonded board; fixes the stack height; 8–11 mm tall. Bench SWD only |
+| Pin headers / stacking sockets | ✗ | Rigid coupling; friction contacts go intermittent under knocks; mating force loads the bonded board; fixes the stack height; 8–11 mm tall. Bench SWD only |
 | Mezzanine (Hirose DF40, Molex SlimStack) | ✗ | Same rigid coupling, plus ±0.1 mm parallelism between a bonded board and a separately mounted carrier. 0.4 mm pitch is unreworkable. Overkill for 6 signals |
 | **FFC / FPC jumper** | **✓ primary** | Compliant; bends, so it works whether the carrier sits in-line or stacked above the electronics zone; adjacent conductors give a tight loop; latching variants hold under vibration; ~1.5 mm tall |
 | **JST GH 1.25 mm latching harness** | **✓ alternative** | Equally compliant, more shock-tolerant, routes anywhere; bulkier (~4 mm), hand-crimped, and the 5 V/GND pair must be twisted to keep the loop small |
@@ -274,8 +274,6 @@ The carrier boosts from Li-ion to make 5 V. That boost is a magnetic source but 
 the far board and switches at MHz (out of band), and the LDO rejects its in-band envelope.
 **Document the AHRS current draw** so the carrier can size it.
 
-Changed from Rev A, which took 3.3 V_EXT directly.
-
 ### 1.6 — Why keep the gyro
 
 Accelerometers cannot detect rotation about the gravity vector — gravity is invariant under
@@ -292,7 +290,7 @@ ICM-42688-P cannot carry — about ten times the noise, and a bias that drifts w
 seconds once the magnetometers are disturbed. The ICM stays for motion gating at under
 1 mA. The SCH16T contributes nothing to static azimuth or inclination.
 
-### Stackup — keep Rev A's
+### Stackup
 
 | Layer | Assignment |
 |---|---|
@@ -303,8 +301,8 @@ seconds once the magnetometers are disturbed. The ICM stays for motion gating at
 | In4.Cu | GND |
 | B.Cu | GND + spill signals |
 
-Keep the asymmetric dielectric with **In2/In3 at 0.1 mm** — one of Rev A's genuinely good
-decisions. **No pour keepout this time**: keep GND under the coils and manage return paths
+The dielectric is asymmetric, with **In2/In3 at 0.1 mm** for plane capacitance.
+**No pour keepout**: keep GND under the coils and manage return paths
 instead.
 
 ---
@@ -364,7 +362,7 @@ PNI would very likely document it if aluminium proximity shifted gain materially
 - The hybrid housing (non-conductive nose) remains the **preferred** design — it is cheap
   insurance and the nose is a non-structural cover either way.
 - But it is **no longer a blocker.** A one-piece aluminium chassis is an acceptable risk
-  if it simplifies manufacture, provided H1 is tested at Rev B bring-up.
+  if it simplifies manufacture, provided H1 is tested at Rev A bring-up.
 - Keeping ≥10 mm aluminium clearance remains sensible regardless.
 
 PNI also documents the exact test method, should you want the number (manual §4.2.2):
@@ -469,7 +467,7 @@ order time; they move.
 | Item | JLCPCB reality | Consequence |
 |---|---|---|
 | **Surface finish** | 6-layer: **OSP or ENIG only**. No HASL (planarity), no immersion silver | **OSP.** Non-metallic, flattest for the 0.4 mm MLF, no surcharge. Order fab + assembly together (OSP shelf life ~6 months, bare copper on rework) |
-| **Stackup** | **JLC06161H-3313**: 35 µm outer, **15.2 µm (0.5 oz) inner**; 3313 0.099 / core 0.55 / **2116 0.109** / core 0.55 / 3313 0.099 mm | Rev A's intent, confirmed. In2/In3 (L3/L4) sit across the 0.109 mm 2116 — the tight plane pair survives. Inner copper is 0.5 oz, not 1 oz |
+| **Stackup** | **JLC06161H-3313**: 35 µm outer, **15.2 µm (0.5 oz) inner**; 3313 0.099 / core 0.55 / **2116 0.109** / core 0.55 / 3313 0.099 mm | In2/In3 (L3/L4) sit across the 0.109 mm 2116 — the tight plane pair survives. Inner copper is 0.5 oz, not 1 oz |
 | **Assembly tier** | Economic honours no process requests; 6-layer + fine pitch + special paste + consignment | **Standard PCBA** |
 | **Datum** | Hole position ±0.075 mm; NPTH ±0.05–0.08 mm | PCB holes cannot be precision locators → **bond + calibrate** (housing path 2). See [H2](#housing-and-system-requirements) |
 | **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Met as placed (checked on the body outlines in the board file, 2026-12-22: the smallest distance is 2.50 mm, C49 and C52). A–B is 25.0 mm |
@@ -517,18 +515,18 @@ as a fault on `+3V3`.
 ### KiCad Board Setup — values to enter
 
 Ready for transcription into **Board Setup** (or a Konnect `set_design_rules` /
-stackup call). Do this in the project Rev B is actually drawn in — board setup lives in
+stackup call). Do this in the project the board is actually drawn in — board setup lives in
 the `.kicad_pcb`/`.kicad_pro`, so a fresh project does not inherit it.
 
-**Design Rules → Constraints** (fixes Rev A's `0.0` globals)
+**Design Rules → Constraints** (KiCad's defaults are `0.0`)
 
 | Field | Value | Note |
 |---|---|---|
 | Minimum clearance | **0.15 mm** | JLCPCB 0.09; netclass 0.2 still governs normal routing |
 | Minimum track width | **0.15 mm** | JLCPCB 0.09 |
-| Minimum via diameter | **0.45 mm** | Rev A's smallest; JLCPCB 0.25 |
+| Minimum via diameter | **0.45 mm** | JLCPCB 0.25 |
 | Minimum via hole | **0.3 mm** | JLCPCB 0.15, but ≤0.25 mm drills carry a surcharge |
-| Minimum annular width | 0.075 mm | keep Rev A; JLCPCB via 0.05 min / 0.075 rec. |
+| Minimum annular width | 0.075 mm | JLCPCB via 0.05 min / 0.075 rec. |
 | Minimum through hole | 0.3 mm | keep |
 | Copper to hole clearance | 0.25 mm | keep |
 | Copper to edge clearance | 0.5 mm | raised from 0.25 mm on 2026-12-21; it is what bounds the plane zones, drawn past the outline |
@@ -540,7 +538,7 @@ the `.kicad_pcb`/`.kicad_pro`, so a fresh project does not inherit it.
 |---|---|---|---|---|
 | Default | 0.2 | 0.25 | 0.6 / 0.3 | everything not matched below: 65 nets, the supplies included |
 | MagFine | 0.15 | 0.15 | 0.6 / 0.3 | 64 nets, assigned by name pattern: every MagI2C pin net (`Net-(U2-*`, `Net-(U4-*`, `Net-(U6-*`), the Sen-Z polarity nets, `/SPI_*`, `/CS_MAG*`, `/DRDY_MAG*`, `/AVDD_EN*`, `/TEMP_MAG*`, `/MAG*/AVDD_SW`, and on the accelerometer side `/ACC_SCLK`, `/ACC_MISO`, `/ACC_MOSI`, `/CS_ACC1`, `/CS_ACC2`, `/CS_IMU`, `/IMU_INT` |
-| Power | 0.2 | 0.7 | 1.0 / 0.5 | **none** — the class is left over from Rev A and no net is assigned to it |
+| Power | 0.2 | 0.7 | 1.0 / 0.5 | **none** — no net is assigned to the class |
 
 The netclass track width is only the default the router starts from; the floor is the
 0.15 mm board constraint above. As routed, MagFine nets are 0.15 mm but for three 0.2 mm segments; Default nets are
@@ -589,7 +587,7 @@ are path lengths traced on the board file, not a resistance or noise measurement
 
 Sums to ~1.54 mm copper + dielectric, ~1.56 mm with mask — JLCPCB's "1.6 mm" nominal.
 
-**Copper finish: `OSP`** (KiCad's dropdown has it; Rev A is `None`). Solder mask colour
+**Copper finish: `OSP`** (KiCad's dropdown has it; the default is `None`). Solder mask colour
 and silkscreen as you like — neither is magnetically relevant.
 
 ### Part sourcing status
@@ -623,7 +621,7 @@ still open.
 Distances are measured on the board file, pad copper to the nearest coil body.
 
 **Open — parts inside the "~10 mm from a coil" rule with nickel terminations.** The rule
-(Phase 2, and README "Rev B architecture") asks for non-magnetic capacitors within ~10 mm
+(Phase 2, and README "Architecture") asks for non-magnetic capacitors within ~10 mm
 of a coil. As placed, eight capacitors are inside it; seven still carry nickel (C1 became
 a non-magnetic part on 2026-12-21, see the table), and two load switches sit inside the
 same radius. Their nickel is static hard iron, fixed
@@ -865,7 +863,7 @@ out pad-derived from `create_footprint` (SCA3300 was **1.5 mm short per side**) 
 corrected to body-or-pads + 0.25. Known cosmetic: silk boxes on Sen-Z-f / SCA3300 follow
 the pad envelope, not the body; MagI2C symbol side pins read bottom-up.
 
-Konnect's library search covers only the three Rev A project libraries — the stock KiCad
+Konnect's library search covers only the project libraries — the stock KiCad
 libs are not in the global table it reads. Harmless in the GUI; matters for Konnect-driven
 placement later.
 
@@ -888,7 +886,7 @@ placement later.
 
 ## Phase 4 — Schematic
 
-- [x] **Go hierarchical.** Rev A is one flat sheet with 113 symbols. Root `attinav.kicad_sch`
+- [x] **Go hierarchical.** Root `attinav.kicad_sch`
       (A4) now only holds sheet instances; all circuitry lives in child sheets.
 - [x] Sheets: **power**, **MCU**, **magnetometer (instantiated 3×)**, **accel**,
       **interface** — all done 2026-11-01.
@@ -1035,7 +1033,7 @@ placement later.
       selected while the MCU drives the same MISO net. Contention is probable, not
       proven. `CS_ACC2` (PC3) and `CS_GYRO` (PC12) are not touched by the bootloader and
       rely on the internal pull-ups of their parts. The full reasoning is in README,
-      "Rev B architecture".
+      "Architecture".
 
       **PB5 (pin 57) tied to GND, 2026-12-21** (fifth review). DS13737 Rev 10, Table 26,
       note 4: *"After reset, a pull-down resistor (Rd = 5.1 kΩ from UCPD peripheral) can
@@ -1092,7 +1090,7 @@ placement later.
       C2862740 — genuine TI only, two clones share its `2AZF` marking) → `+3V3`.
       10 µF in / 10 µF + 1 µF out. **`EN` high = on**, 100 kΩ pull-down (board off when the
       carrier floats the line), **solder jumper `+5V`→`EN` for standalone bench power**.
-      Rev A's PMOS gate (Q1) is gone. `+3.3VA` for the accelerometers and VDDA is an
+      There is no PMOS gate. `+3.3VA` for the accelerometers and VDDA is an
       **RC split (4.7 Ω + 22 µF + 100 nF), not a ferrite bead** — no magnetic material,
       11–16 mV drop at the 2.4–3.4 mA the net really feeds (two SCA3300 and the ADC on VDDA;
       corrected 2026-12-21 from "~60 mV at ~12 mA"); the 0603 land takes a bead if ever
@@ -1160,9 +1158,9 @@ placement later.
      rule 9).
    - **FFC connector:** tails inboard, body toward the rear edge, so the cable leaves
      rearward. Front flip or back flip is to be read off the Molex drawing (Phase 4).
-7. [ ] Planes: **no pour keepout this time.** Keep GND under the coils, but route so no
+7. [ ] Planes: **no pour keepout.** Keep GND under the coils, but route so no
        unrelated return current passes beneath them
-8. [x] Keep Rev A's tight In2(+3.3V)/In3(GND) 0.1 mm plane pair — it was a good decision
+8. [x] Keep the tight In2(+3.3V)/In3(GND) 0.1 mm plane pair
 
 A ticked box means the step was carried out and can be read off the board file (positions,
 rotations, pad nets, zones), not that it was reviewed. Items 3 and 7 are placed and
@@ -1322,17 +1320,17 @@ before fabrication. No board has been built.
 
 ## Phase 6 — Verification
 
-- [x] Set real design rules — fix Rev A's `min_clearance: 0.0` and `min_track_width: 0.0`
+- [x] Set real design rules — raise `min_clearance: 0.0` and `min_track_width: 0.0`
       to JLCPCB's 6-layer capability (table in
       [Manufacturing at JLCPCB](#manufacturing-at-jlcpcb)). Suggested: clearance 0.15,
-      track 0.15, via 0.3/0.5 as Rev A, NPTH ±0.08, hole position ±0.075
-- [x] **Set `copper_finish` to OSP** in the board stackup. Rev A has `"None"`, which lets
+      track 0.15, via 0.3/0.5, NPTH ±0.08, hole position ±0.075
+- [x] **Set `copper_finish` to OSP** in the board stackup. The default `"None"` lets
       the fab choose ENIG and its 3–6 µm of ferromagnetic nickel. Select
       **JLC06161H-3313** as the stackup
 - [ ] Verify via `kicad-cli` netlist parsing, **not** the audit tools
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
-- [x] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A — nothing to
+- [x] 3D check: SEN-Z is 6.35 mm tall, the tallest part on the board — nothing to
       check on the board itself (no part above it, nothing on the back); passed to the
       housing as requirement H15 on 2026-12-22
 - [x] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 6 design-rule
@@ -1373,7 +1371,7 @@ calibration, so the error budget depends entirely on this.
 
 - [ ] Implement the **full Heeb/DistoX calibration model**: mag offset + 3×3, accel
       offset + 3×3, and the mag↔accel frame rotation
-- [ ] Multi-temperature calibration and interpolation — **this is where Rev B beats the
+- [ ] Multi-temperature calibration and interpolation — **this is where Rev A beats the
       commercial instruments**, and it is firmware, not hardware
 - [ ] Temperature chamber procedure (cooler + ice packs, low oven, 3 points over 0–30 °C)
 - [ ] Quality metrics: gradiometer residual, `\|a\|` vs 1 g, `\|B\|` vs IGRF, gyro motion flag
@@ -1412,7 +1410,7 @@ Going straight to the full board moves two risks from "cheaply retired" to "mana
 
 ## Possible carrier roles
 
-The sensor head is identical in all of these — none require Rev B changes, so none are
+The sensor head is identical in all of these — none require Rev A changes, so none are
 foreclosed by building the module first.
 
 1. **DistoX-style paperless instrument** — own carrier with BLE, screen, buttons, laser.

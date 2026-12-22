@@ -19,8 +19,8 @@ pub struct Divider {
 }
 
 impl Divider {
-    /// The Rev B divider.
-    pub const REV_B: Self = Self {
+    /// The Rev A divider.
+    pub const REV_A: Self = Self {
         r_series_ohm: 10_000.0,
         v_supply: 3.3,
     };
@@ -82,7 +82,7 @@ mod tests {
 
     #[test]
     fn divider_roundtrip() {
-        let d = Divider::REV_B;
+        let d = Divider::REV_A;
         let v = 3.3 * 1000.0 / 11_000.0;
         assert!((d.resistance_ohm(v).unwrap() - 1000.0).abs() < 1e-9);
         assert!(d.resistance_ohm(0.0).is_none());
@@ -94,7 +94,7 @@ mod tests {
         // 14-bit ADC, VDDA = 3.24 V, node at 20 °C: V = 3.3 * 1077.935 / 11077.935 = 0.32110 V.
         let v: f64 = 3.3 * 1077.935 / 11_077.935;
         let raw = (v / 3.24_f64 * 16383.0).round() as u32;
-        let t = adc_to_celsius(raw, 16383, 3.24, &Divider::REV_B).unwrap();
+        let t = adc_to_celsius(raw, 16383, 3.24, &Divider::REV_A).unwrap();
         assert!((t - 20.0).abs() < 0.2, "t = {t}");
     }
 }

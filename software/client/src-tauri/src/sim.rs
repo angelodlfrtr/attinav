@@ -534,7 +534,7 @@ impl Simulator {
         Info {
             protocol: attinav_core::PROTOCOL_VERSION,
             firmware: self.firmware,
-            hardware_rev: 2,
+            hardware_rev: 1,
             uid: UID,
             uptime_ms: self.uptime_ms(),
             calibration_id: self.cal.id,

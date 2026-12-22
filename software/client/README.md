@@ -97,7 +97,7 @@ from the Calibration page in a minute.
 
 Builds, lints and tests clean (2026-11-10): 3 unit tests and 6 end-to-end tests on the Rust side
 (ping/info/config, shot shapes, busy/abort/stream, full calibration incl. `CalSet` round trip,
-OTA incl. rejected image, timeouts/closure). Not yet exercised against hardware: Rev B boards are
+OTA incl. rejected image, timeouts/closure). Not yet exercised against hardware: Rev A boards are
 not back from fabrication. The first things to try with a board: port appears as Attinav in the
 connection bar, Dashboard shows all six sensor bits, Stream at 20 Hz shows plausible counts,
 then a shot.

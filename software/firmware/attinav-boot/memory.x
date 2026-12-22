@@ -1,4 +1,4 @@
-/* Attinav Rev B flash map — STM32U575RG, 1 MiB in two 512 KiB banks of 8 KiB pages.
+/* Attinav Rev A flash map — STM32U575RG, 1 MiB in two 512 KiB banks of 8 KiB pages.
  *
  * Bank 1 (0x0800_0000):  bootloader | spare | ACTIVE application | spare
  * Bank 2 (0x0808_0000):  DFU staging (ACTIVE + one page) | calibration slots A/B | bootloader state | spare

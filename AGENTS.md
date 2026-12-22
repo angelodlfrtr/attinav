@@ -28,7 +28,7 @@ the Makefiles already do this.
 
 ## Layout
 
-- `hardware/kicad/` — Rev B schematic and PCB. `README.md` there is the design rationale and
+- `hardware/kicad/` — Rev A schematic and PCB. `README.md` there is the design rationale and
   error budget, `ROADMAP.md` the decisions and the assumed instrument zoning; both are the
   source of truth for *why* the hardware is the way it is. The PCB is placed and
   routed (re-routed by hand on 2026-12-20 after the placement and MCU pin map changed): DRC

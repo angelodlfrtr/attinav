@@ -437,7 +437,7 @@ impl Temps {
         let mut mag_c = [None; MAG_COUNT];
         for (i, pin) in self.pins.iter_mut().enumerate() {
             let raw = u32::from(self.adc.blocking_read(pin, SAMPLE_TIME));
-            mag_c[i] = pt1000::adc_to_celsius(raw, ADC_FULL_SCALE, vdda_v, &Divider::REV_B);
+            mag_c[i] = pt1000::adc_to_celsius(raw, ADC_FULL_SCALE, vdda_v, &Divider::REV_A);
         }
         TempReading {
             mag_c,

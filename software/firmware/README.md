@@ -1,4 +1,4 @@
-# Attinav Rev B firmware
+# Attinav Rev A firmware
 
 Rust / [Embassy](https://embassy.dev) firmware for the Attinav cave-survey module
 (STM32U575RGT6, three PNI RM3100 magnetometer triads, two Murata SCA3300 accelerometers, one TDK
@@ -184,7 +184,7 @@ shot path allocates or panics on bad input; the only panics left are `StaticCell
 
 ## Status
 
-Builds, lints and tests clean (2026-12-21). Not yet run on hardware: no Rev B board has been
+Builds, lints and tests clean (2026-12-21). Not yet run on hardware: no Rev A board has been
 built. Things to verify on the first board, in order: USB enumeration and defmt output,
 sensor identity bits in `Info.sensors_ok` (for a triad the bit means that the cycle count
 written at power-up read back unchanged, which is what proves a MagI2C answers on that chip

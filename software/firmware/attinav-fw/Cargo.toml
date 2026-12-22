@@ -1,6 +1,6 @@
 [package]
 name = "attinav-fw"
-description = "Attinav Rev B firmware for the STM32U575RGT6 (Embassy): shot engine, host protocol over USB CDC and the carrier UART, on-device calibration, OTA staging"
+description = "Attinav Rev A firmware for the STM32U575RGT6 (Embassy): shot engine, host protocol over USB CDC and the carrier UART, on-device calibration, OTA staging"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -335,7 +335,7 @@ pub struct Info {
     pub protocol: u8,
     /// Firmware version `major.minor.patch`.
     pub firmware: [u8; 3],
-    /// Hardware revision (2 = Rev B).
+    /// Hardware revision (1 = Rev A).
     pub hardware_rev: u8,
     /// MCU unique id (96 bits).
     pub uid: [u8; 12],
@@ -1987,7 +1987,7 @@ mod tests {
             DeviceMessage::Info(Info {
                 protocol: 1,
                 firmware: FIRMWARE_VERSION,
-                hardware_rev: 2,
+                hardware_rev: 1,
                 uid: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
                 uptime_ms: 123_456,
                 calibration_id: 7,

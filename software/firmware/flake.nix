@@ -1,5 +1,5 @@
 {
-  description = "Attinav Rev B firmware (STM32U575, Rust + Embassy) development environment";
+  description = "Attinav Rev A firmware (STM32U575, Rust + Embassy) development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

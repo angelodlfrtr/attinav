@@ -1,4 +1,4 @@
-//! Attinav Rev B firmware.
+//! Attinav Rev A firmware.
 //!
 //! Task layout (single thread-mode executor; every long computation yields):
 //!

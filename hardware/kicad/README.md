@@ -1,16 +1,15 @@
 # Attinav hardware — design notes
 
-Design review, error budget and Rev B architecture for the Attinav AHRS module.
+Design rationale, error budget and architecture of the Attinav AHRS module (Rev A).
 
 **Application:** precise AHRS for cave survey (speleology). Static "point and shoot"
 station measurement — azimuth + inclination — not dynamic attitude tracking.
 This distinction drives almost every decision below.
 
-**Status (2026-12-21):** Rev A reviewed 2026-09-20; three functional bugs found (see
-[Rev A defects](#rev-a-defects)). Rev B is drawn: the schematic is complete and the board is
+**Status (2026-12-22):** Rev A is drawn: the schematic is complete and the board is
 placed and fully routed by hand (KiCad DRC: 0 errors, 0 unconnected items; ERC: 0 errors,
 2 accepted warnings, see ROADMAP Phase 6). The layout has
-not been independently signed off, and no Rev B board has been built or powered. Every
+not been independently signed off, and no Rev A board has been built or powered. Every
 figure in the error budget below is a datasheet value or an allocation; none is measured.
 The plan and the as-built state are in [ROADMAP.md](ROADMAP.md).
 
@@ -18,130 +17,14 @@ The plan and the as-built state are in [ROADMAP.md](ROADMAP.md).
 
 ## Table of contents
 
-- [Rev A defects](#rev-a-defects)
 - [Tooling caveats](#tooling-caveats)
 - [Requirements and error budget](#requirements-and-error-budget)
 - [Sensor selection rationale](#sensor-selection-rationale)
-- [Rev B architecture](#rev-b-architecture)
+- [Architecture](#architecture)
 - [Magnetic hygiene rules](#magnetic-hygiene-rules)
 - [System integration](#system-integration)
 - [Calibration](#calibration)
 - [References](#references)
-
----
-
-## Rev A defects
-
-Verified against a kicad-cli generated netlist and PCB geometry, not from audit tools.
-
-### Critical — functional bugs
-
-**1. D1/D2 Schottky pair has a floating common node**
-
-`Net-(D1-K)` connects only `D1.K` and `D2.K` — nothing else. D1 is A=GND/K=node,
-D2 is A=+3.3V_EXT/K=node. As drawn the pair conducts nothing and protects nothing.
-
-Placement (D1 85.9,138.4; D2 83.3,138.4; near Q1 80.0,134.4 and R4) suggests it was
-intended as a rail clamp on `/EN`, which is otherwise a bare MOSFET gate exposed on
-J3.12 and J4.2. Note D2's orientation (anode on +3.3V_EXT) is a feed diode, not a
-clamp — a positive clamp needs anode on the signal, cathode on the rail.
-
-**2. BOOT0 boot-select jumper is defeated**
-
-NT1 (`NetTie-2_SMD_Pad0.5mm`) hard-shorts `Net-(U1-BOOT0)` to GND with 0 Ω copper.
-J1 (pin 2 = +3.3V) feeds BOOT0 through R1 4.7k. Shorting J1 puts 4.7k across a dead
-short; BOOT0 stays at ~0 V and never reaches VIH. DFU/system-bootloader entry is
-impossible.
-
-*Fix:* replace NT1 with a 10k pull-down. Then check the divider — 4.7k/10k gives only
-~2.24 V, so drop R1 to ~1k for margin.
-
-**3. Crystal load caps wrong**
-
-Y1 = YXC **X50328MSB2GI**, 8 MHz, **CL = 20 pF** (confirmed via JLCPCB DB, LCSC
-C115962). Required load caps:
-
-```
-C = 2 x (CL - Cstray) = 2 x (20 - 4) ~= 33 pF
-```
-
-Fitted: **20 pF** (C15/C16) → effective CL ≈ 14 pF. An under-loaded crystal runs
-fast, roughly **+60 ppm**, far outside the crystal's own ±10/±20 ppm spec.
-
-*Fix:* C15/C16 → 33 pF.
-
-### Warnings
-
-**4. STM32 (U1) has no local decoupling.** Measured pad-to-pad on the PCB:
-
-| Pin | Nearest same-net cap |
-|---|---|
-| U1.24 VDD | C11 @ **16.7 mm** |
-| U1.36 VDD | C11 @ **10.6 mm** |
-| U1.48 VDD | C9 @ **11.9 mm** |
-| U1.9 VDDA/VREF+ | C13 @ **11.2 mm** |
-| U1.22 VCAP1 | C2 @ 2.26 mm — OK |
-
-C9/C12/C13/C14 sit at x≈78 mm on the left board edge; U1 is at x=93.3 mm — opposite
-edges of a 30.5 mm-wide board. Partly mitigated by the stackup (In2 = +3.3V plane,
-In3 = GND at 0.1 mm → good plane capacitance), but 100 nF per VDD pin within ~3 mm
-is standard practice.
-
-By contrast **U2 (SCHA63T) is done correctly** — all 8 supply pins have caps at
-~3.2 mm. The oversight is on U1/U3/U5 only.
-
-VDDA/VREF+ (pin 9) also has no dedicated filtering (no ferrite, no 1 µF + 10 nF).
-PB0 is an ADC input reading the LM94021, so this matters.
-
-**5. U3 (RM3100) has no decoupling and no plane.** Nearest +3.3V cap is **24 mm**.
-U3 sits at (91.4, 90.4), inside a copper-pour keepout spanning Y 81.28–102.362 on
-**all six layers** — deliberate for magnetic cleanliness, but see
-[Magnetic hygiene rules](#magnetic-hygiene-rules): this is probably backwards.
-Its supply is thin traces only (+3.3V 12.3 mm, GND 9.1 mm, both single-layer F.Cu)
-with no local charge reservoir, and the RM3100 is magneto-inductive — it actively
-pulses current through its coils.
-
-**6. U5 (TPL5010) 17.3 mm, U4 (LM94021) 5.8 mm** from nearest cap. Both datasheets
-call for a local 100 nF.
-
-**7. U1 VBAT (pin 1) floating**, flagged no-connect. ST guidance for STM32F4 is to
-tie VBAT to VDD with a 100 nF when no backup battery is used.
-
-**8. No bulk capacitance or protection on +3.3V_EXT.** It arrives on J2.2/J3.3 and
-feeds only Q1.S, R4, D2.A — no capacitor at all. C14 is downstream of the PMOS, so
-Q1 turn-on dumps inrush into ~13 µF with no gate RC for soft-start.
-
-**9. `/EN` is a bare MOSFET gate on two connectors** (J3.12, J4.2) with only a 10k
-pull-up — no series resistor, no ESD clamp (and see defect 1).
-
-### Minor
-
-- **C14 value string wrong**: reads `10uF/50V/20%/XYR/0603`; LCSC C96446 is actually
-  Samsung CL10A106MA8NRNC = **10 µF 25 V X5R 0603**. Ordered part is correct and fine
-  for 3.3 V; the text has a wrong voltage and a typo ("XYR"). Check C9/C12/C13
-  ("50V" → C14663) the same way.
-- **U3 has no LCSC/MPN**, and its Datasheet property points to a witmotion.com store
-  page for a JY-RM3100 *module*, not the PNI RM3100 datasheet. Also behind the one
-  real DRC warning: *"Footprint 'WIT-RM3100' does not match copy in library
-  'WIT-rm3100'"*. Resolve before fab.
-- **U2 uses property name `MP` not `MPN`** — breaks BOM tooling.
-- **Mounting holes inconsistent**: H3 pad tied to GND; H1/H2/H4 explicitly no-connect
-  (floating copper).
-- **D4 power LED draws ~0.75 mA continuously** on a board built around a 35 nA TPL5010.
-- Global `min_clearance`/`min_track_width` are 0.0 in the project, though the Default
-  netclass sets 0.2 mm / 0.25 mm so DRC is still meaningful.
-
-### Rev A verified good
-
-- 0 ERC errors, 0 DRC errors, fully routed. No shorted nets. All 12 single-node nets
-  are explicit no-connects.
-- Geometry fab-friendly: 0.25/0.7 mm tracks, 0.3/0.5 mm via drills, 0.25 mm min pad
-  (QFN48 0.5 mm pitch), ~1.6 mm 6-layer stackup.
-- Q1 PMOS correctly oriented as high-side switch (S=input, D=load, gate pulled to
-  source → default off).
-- NRST: 100 nF (C1) + button + internal pull-up per ST guidance; TPL5010 reset gated
-  by open solder jumper JP1 (intentional).
-- Stackup well considered: In2 (+3.3V) / In3 (GND) 0.1 mm apart for plane capacitance.
 
 ---
 
@@ -411,7 +294,7 @@ The RM3100 is a **discrete chipset, not a single package**:
 
 ---
 
-## Rev B architecture
+## Architecture
 
 | Role | Part | Qty | Rationale |
 |---|---|---|---|
@@ -422,12 +305,12 @@ The RM3100 is a **discrete chipset, not a single package**:
 | Temp at mag coils | **Pt1000 RTD, non-magnetic package** | 3 | The platinum *element* is non-magnetic; **SMD thin-film RTDs often have Ni-barrier terminations** — specify verified non-magnetic terminations or a leaded element. Compensates **gain** tempco only: the MagI2C has no temperature sensor, and PNI states offset is drift-free |
 | Temp at accel | **SCA3300 internal die sensor** (TMP117 ×0–1 as board reference only) | — | 18.9 LSB/°C → **0.053 °C resolution**, read in the same SPI frame. Its ±10 °C *absolute* offset is irrelevant — compensation uses a per-unit curve against the reported value. Die temperature is the **correct** variable; an external sensor lags and misses package gradients |
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q: LDO only, VCAP; LCSC C5270980). **STM32U585RIT6 is pin-identical** (adds crypto accelerators and 1 MB flash) and stays the drop-in upgrade | 1 | see below — the section is written for the U585; everything applies to the U575 except the crypto peripherals |
-| Regulator | **TPS7A2033PDBVR** (300 mA, 7 µVrms, high PSRR; LCSC C2862740, genuine TI only), **EN pin = the FFC `EN` line, high = on**, 100 k pull-down, bench jumper to `+5V` | 1 | **Never a buck** — switching current near a magnetometer is a field source. Replaces Rev A's PMOS gate. Analog rail `+3.3VA` by an **RC split (4.7 Ω + 22 µF), not a ferrite bead** (no magnetic material); the mag AVDD switches stay on `+3V3`. Inputs: `5V_FFC` and USB `VBUS` **Schottky OR-ed** (PMEG2010AEH) into `5V_OR`, then an over-voltage switch (see Protection) into `+5V`. One regulator only — the MagI2C's 0.1 V AVDD/DVDD tracking rule forbids separate regulators |
+| Regulator | **TPS7A2033PDBVR** (300 mA, 7 µVrms, high PSRR; LCSC C2862740, genuine TI only), **EN pin = the FFC `EN` line, high = on**, 100 k pull-down, bench jumper to `+5V` | 1 | **Never a buck** — switching current near a magnetometer is a field source. The LDO's EN pin is the power gate: no PMOS switch. Analog rail `+3.3VA` by an **RC split (4.7 Ω + 22 µF), not a ferrite bead** (no magnetic material); the mag AVDD switches stay on `+3V3`. Inputs: `5V_FFC` and USB `VBUS` **Schottky OR-ed** (PMEG2010AEH) into `5V_OR`, then an over-voltage switch (see Protection) into `+5V`. One regulator only — the MagI2C's 0.1 V AVDD/DVDD tracking rule forbids separate regulators |
 | Protection | **USBLC6-2SC6** on the USB data pair (the port is a JST SH pigtail header, not a steel-shelled USB-C receptacle) + **TVS on both 5 V inputs** (SMF12A on `5V_FFC`, SMF5V0A on `VBUS`) + **over-voltage switch NCP360SNT1G** (U12) between the Schottky OR node and the LDO, since 2026-12-21 | 1 + 2 + 1 | All at the rear, all silicon — no magnetic concern. The switch opens above 5.43–5.9 V in 1.5 µs at most and stands 21 V, so the LDO (6.5 V absolute maximum) no longer sees what the TVS lets through. Costs 0.1–0.2 V of drop at 0.5 A and 24 µA; the carrier's 5 V must stay below 5.4 V. What it does not cover is in the [risk register](ROADMAP.md#risk-register) |
 | Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations, and the high-capacitance ones (the 10 µF parts here) nickel inner electrodes as well, which is far more nickel than the barrier. **Not met on the board as placed (open item):** seven standard nickel-terminated MLCCs sit 8.5–9.2 mm from a coil (the eighth, C1, is a non-magnetic Knowles part since 2026-12-21), and two load switches (U1, U3) 9.7 mm — see [ROADMAP → Sourcing](ROADMAP.md#sourcing--bom-state-2026-12-20) |
 
-**Dropped:** SCHA63T (€200 for gyro performance that contributes nothing to static
-precision, and its accelerometer is superseded by the SCA3300). DRV425 (see above).
+**Not used:** SCHA63T (€200 for gyro performance that contributes nothing to static
+precision, and its accelerometer is behind the SCA3300). DRV425 (see above).
 The SCH16T-K20 does not reverse that reasoning: it is on the board for the dynamic
 attitude role, not for static precision.
 
@@ -654,18 +537,16 @@ Reasons, which are a judgement and not a measurement:
 > consignment. Everything below applies to the U575 except the cryptographic peripherals;
 > the U585RIT6 remains a zero-change upgrade.
 
-The F401 is functionally adequate but wrong for this instrument.
-
-| | STM32F401CE (Rev A) | **STM32U585 (Rev B)** |
-|---|---|---|
-| Core | Cortex-M4F @ 84 MHz | Cortex-M33 @ 160 MHz, DSP, FPU, TrustZone |
-| Flash | 512 KB | **2 MB, dual-bank** |
-| SRAM | 96 KB | **786 KB** |
-| Power class | performance line | **ultra-low-power, <30 µA/MHz**. **LDO mode, no SMPS inductor on the board** — the "Q" part's SMPS is a switching regulator, which the no-buck rule forbids, and its run-mode saving is moot because the core sleeps (LPBAM) during integration. Prefer a non-Q part; if only a Q variant is in stock, run it LDO-only per AN5373 (VDDSMPS/VLXSMPS/VSSSMPS → VSS, 2.2 µF + 100 nF on VDD11, no inductor, `REGSEL = 0`). The rule is about the inductor, not the silicon |
-| Autonomous DMA | — | **LPBAM** |
+| | **STM32U585** |
+|---|---|
+| Core | Cortex-M33 @ 160 MHz, DSP, FPU, TrustZone |
+| Flash | **2 MB, dual-bank** |
+| SRAM | **786 KB** |
+| Power class | **ultra-low-power, <30 µA/MHz**. **LDO mode, no SMPS inductor on the board** — the "Q" part's SMPS is a switching regulator, which the no-buck rule forbids, and its run-mode saving is moot because the core sleeps (LPBAM) during integration. Prefer a non-Q part; if only a Q variant is in stock, run it LDO-only per AN5373 (VDDSMPS/VLXSMPS/VSSSMPS → VSS, 2.2 µF + 100 nF on VDD11, no inductor, `REGSEL = 0`). The rule is about the inductor, not the silicon |
+| Autonomous DMA | **LPBAM** |
 
 - **786 KB SRAM** makes the full 56-shot nonlinear least-squares calibration solve
-  feasible on-device; impossible in 96 KB.
+  feasible on-device; a 96 KB part could not hold it.
 - **LPBAM (Low Power Background Autonomous Mode)** lets LPDMA clock SPI transactions
   and collect hundreds of averaged samples *while the M33 sleeps*. Precision here
   comes from averaging, so this makes averaging nearly free.
@@ -676,7 +557,7 @@ The F401 is functionally adequate but wrong for this instrument.
 > **Design decision: on-device calibration is a requirement, not a fallback.**
 > A phone could host the solve instead (see
 > [Calibration with a smartphone](#calibration-with-a-smartphone)), which would let the
-> MCU shrink to a U535/U545 or even stay on the F401 — the DistoX2 does its whole job on
+> MCU shrink to a U535/U545 or smaller — the DistoX2 does its whole job on
 > a Cortex-M0. **We are deliberately not doing that.** The module solves its own
 > calibration so it can be recalibrated and self-checked underground with no phone, no
 > app version dependency, and no reliance on a BLE link. The phone becomes an optional
@@ -684,8 +565,8 @@ The F401 is functionally adequate but wrong for this instrument.
 > 786 KB SRAM and 160 MHz are sized for that, and the resulting firmware is the main
 > consumer of both.
 
-**TPL5010:** keep only if the module wakes itself. The carrier board already owns power
-gating via `/EN` (now the LDO's EN pin), so if the carrier owns the duty cycle, drop the timer.
+**No wake-up timer.** The carrier owns power gating through `/EN` (the LDO's EN pin) and
+with it the duty cycle, so the module carries no timer of its own (a TPL5010 was considered).
 
 ---
 
@@ -694,17 +575,17 @@ gating via `/EN` (now the LDO's EN pin), so if the carrier owns the duty cycle, 
 Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that is
 **0.6° of azimuth** — the entire error budget from one stray milliamp-scale loop.
 
-1. **Reverse the pour keepout.** Copper is diamagnetic (χ ≈ −10⁻⁵) and does not
+1. **No pour keepout under the magnetometers.** Copper is diamagnetic (χ ≈ −10⁻⁵) and does not
    distort a DC field. The reason to fear planes near a magnetometer is *current in
-   them*, not the metal — and removing the plane forced Rev A's supply and return into
+   them*, not the metal — and removing the plane would force supply and return into
    long open loops. Keep a ground plane under the magnetometers; route each MagI2C's
    supply/return as a tight pair with decoupling **at the MagI2C ASIC, not at the coils**
    (PNI: *"keep capacitors, especially tantalum capacitors, far away from the sensor
    coils"*); keep
    unrelated return currents out of the region.
 2. **Surface finish: OSP. NOT ENIG.** Electroless *Nickel* Immersion Gold deposits
-   3–6 µm of ferromagnetic nickel on every exposed pad. Rev A has `copper_finish "None"`
-   — unspecified, so the fab chooses, and for 6-layer that is usually ENIG. TI states the
+   3–6 µm of ferromagnetic nickel on every exposed pad. A board file with `copper_finish "None"`
+   leaves the choice to the fab, and for 6-layer that is usually ENIG. TI states the
    same requirement for the DRV425: *"select non-magnetizable materials for the PCB and
    passives in the direct vicinity"*.
    **At JLCPCB the choice is forced and favourable:** 6-layer boards are offered only in
@@ -712,10 +593,10 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    with no metal at all, the flattest finish for the 0.4 mm-pitch MLF, and carries no
    surcharge. Caveats: ~6-month shelf life and bare copper on any later hand rework, so
    **order fab and assembly together** and don't stockpile bare boards.
-3. **Non-magnetic hardware**: brass, titanium or nylon M2. Rev A's H1/H2 sit 12.3 mm
-   from the magnetometer — a steel screw there is a large hard-iron source *and* a
+3. **Non-magnetic hardware**: brass, titanium or nylon M2. A steel screw some
+   12 mm from a magnetometer is a large hard-iron source *and* a
    removable one that voids calibration when retorqued or swapped.
-   **Rev B mounting rule (2026-12-21):** the four holes are 2.1 mm, unplated, for M2. A
+   **Mounting rule (2026-12-21):** the four holes are 2.1 mm, unplated, for M2. A
    screw head, washer or standoff must be **no larger than 5.0 mm across** (2.5 mm
    radius), and an insulating (nylon) washer is advised. The closest copper that is not
    ground is 2.60 mm from the centre of H2 (`5V_FFC` on B.Cu), 2.78 mm from H3 (`+3.3VA`
@@ -777,7 +658,7 @@ Design so the uncalibratable set is minimised.
 
 ### Mechanical
 
-- **SEN-Z is 6.35 mm tall** — taller than anything on Rev A (U2 at 4.8 mm). Check the
+- **SEN-Z is 6.35 mm tall**, the tallest part on the board by far. Check the
   enclosure.
 - **Board area**: 9 coils + 3 ASICs + 2× SCA3300 (8.6 × 7.6 mm each) is a lot for
   30.48 × 58.42 mm. Expect to grow the board or go to a two-board stack.

@@ -1,4 +1,4 @@
-//! Board definition for Attinav Rev B: clock tree, interrupt bindings, pin map and the construction
+//! Board definition for Attinav Rev A: clock tree, interrupt bindings, pin map and the construction
 //! of every peripheral driver. Nothing else in the firmware names a pin.
 //!
 //! Pin plan (hardware/kicad/ROADMAP.md, phase 4):
@@ -67,9 +67,9 @@ pub type SpiDev = embassy_embedded_hal::shared_bus::asynch::spi::SpiDevice<
 pub type UsbDrv = usb::Driver<'static, peripherals::USB_OTG_FS>;
 
 /// Hardware revision reported in `Info`.
-pub const HARDWARE_REV: u8 = 2;
+pub const HARDWARE_REV: u8 = 1;
 
-/// Rev B drives the status LED from PA0 through a series resistor to ground: **high = on**.
+/// Rev A drives the status LED from PA0 through a series resistor to ground: **high = on**.
 const LED_ON: Level = Level::High;
 /// `QUIET` is an open-drain output pulled up on the carrier; asserted = driven low.
 pub const QUIET_ASSERTED: Level = Level::Low;
