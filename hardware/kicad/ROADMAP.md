@@ -333,6 +333,7 @@ so the constraints are not lost, and hand it to whoever builds the instrument.
 | H12 | Module **bonded or captive** after calibration, not removable | Calibration is assembly-specific |
 | H13 | **FFC strain-relieved at the AHRS end** (adhesive dab or chassis clamp) and **routed rearward only** | Residual cable tension pulls on the bonded board; the cable carries the 5 V supply current and must never cross the coil zone |
 | H14 | **Screw head, washer or standoff at the four board holes no larger than 5.0 mm across**; insulating (nylon) washer advised. Holes are 2.1 mm NPTH for M2 | The closest copper that is not ground is 2.60 mm from the centre of H2 (`5V_FFC`, B.Cu), 2.78 mm from H3 (`+3.3VA`, F.Cu) and H4 (`5V_FFC` via); nothing within 3.2 mm of H1 (measured 2026-12-21, after `FFC_QUIET` and `FFC_EN` were routed away from H2; at H2 the `EN` track on F.Cu is at the same 2.60 mm since the power corner was re-laid out on 2026-12-22). 5.0 mm leaves at least 0.1 mm, to copper under solder mask. The closest pad that is not ground, so copper without mask, is 3.24 mm from the centre of H2 (U12 pin 1, `5V_OR`), then C61 at 3.29 mm: 0.74 mm beyond a 5.0 mm washer. Nothing larger |
+| H15 | **Clear height above the component face greater than 6.35 mm at the three Sen-Z coils** (L1, L4, L7), with the margin set on the housing drawing. Nothing is mounted on the back | The Sen-Z-f is the tallest part (6.35 mm, PNI). Its bodies cover x 126.8–129.7, y 46.6–50.4 (L1), x 151.8–154.7, y 46.6–50.4 (L4) and x 139.3–142.2, y 78.1–81.9 (L7). The footprints carry no 3D model, so a 3D view of the board does not show it |
 
 ### H1 — the eddy-current problem
 
@@ -504,7 +505,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 260 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 263 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -1263,7 +1264,11 @@ ground plane, and come up through vias west of the pads; `GYRO_DRY` takes the F.
 strip between the pads and the window at x = 138.05; `GYRO_RST` runs along y = 127.5
 and down the east strip at x = 147.95. No track and no via lies inside the window any
 more (checked on the track centre lines; the nearest track edge is 0.125 mm outside).
-The board file now holds 150 footprints, 1544 track segments and 260 vias.
+The board file then held 150 footprints, 1544 track segments and 260 vias. Three
+ground vias were added at (148.0, 73.25), (148.0, 85.25) and (148.25, 98.0): the
+115 mm² island of the B.Cu pour between the two bundles of magnetometer tracks hung
+on two vias near y = 92 only, which left its ends as 20 mm stubs. The board file now
+holds 150 footprints, 1544 track segments and 263 vias.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
@@ -1303,7 +1308,9 @@ before fabrication. No board has been built.
 - [ ] Verify via `kicad-cli` netlist parsing, **not** the audit tools
       (see README → Tooling caveats) — done on 2026-12-20 for SPI bus membership, chip
       selects and pull-ups, `+3.3VA` and the BOM fields only; a full pass is still owed
-- [ ] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A
+- [x] 3D check: SEN-Z is 6.35 mm tall, taller than anything on Rev A — nothing to
+      check on the board itself (no part above it, nothing on the back); passed to the
+      housing as requirement H15 on 2026-12-22
 - [x] ERC + DRC clean — 2026-12-21: DRC 0 errors, 0 unconnected items, 6 design-rule
       warnings and no schematic-parity warning (BOM fields pushed to the
       footprints the same day, see the Phase 5 status). **ERC: 0 errors, 2 warnings.** The
