@@ -1291,15 +1291,14 @@ fields pushed to the footprints. Last, TH1, TH2 and TH3 were re-created with the
 dedicated Pt1000 footprint at their old positions; counts and copper are unchanged.
 The figures below hold for the board after that.
 `kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test,
-after the changes of 2026-12-22: 0 errors, 0 unconnected items, 18 design-rule warnings
-and 3 schematic-parity warnings. Twelve of the eighteen and the three parity warnings
-come from the footprint refresh and the new fiducials and are to be cleared in KiCad:
-the refresh wrote L1, L3, L4, L6, L7, L9, U2, U4, U6 and FID1–FID3 in a form KiCad
-reports as different from the library (same geometry), dropped the pin function and
-pin type of the pads of L1–L9 and U2, U4, U6, and left the fiducials without their
-description and fabrication attributes. "Update Footprints from Library" on those
-fifteen footprints, then "Update PCB from Schematic", restores them. Before that the
-figures were 6 design-rule warnings and no schematic-parity warning
+after the changes of 2026-12-22: 0 errors, 0 unconnected items, 6 design-rule warnings
+and 3 schematic-parity warnings. The three: FID1–FID3 are excluded from the BOM on the
+board while their symbols still say "in BOM"; untick it in the schematic. The Konnect
+footprint refresh of that day had dropped the pin function and pin type of the pads of
+L1–L9, U2, U4 and U6 and left twelve library-mismatch warnings; KiCad's own "Update
+Footprints from Library" and "Update PCB from Schematic", run by hand the same day,
+restored both and changed no copper, pad net or placement (compared with the board
+before)
 (the reference texts of TH1–TH3 hidden again and the `LCSC` fields of TH1–TH3, C1, C7
 and C13 pushed to the footprints by hand in KiCad, 2026-12-21).
 The six: 1 silkscreen over copper (the board silkscreen line at y = 95 over R17 pad 2;
