@@ -637,11 +637,22 @@ is reworded.
 | C1 | 1 nF 0402 | 8.9 mm from L8 | **Closed 2026-12-21:** Knowles 040230500102JXT in the schematic (1 nF, 50 V, ±5 %, X7R, FlexiCap termination on a copper barrier with matte tin, μr = 1.0000 per Knowles' non-magnetic datasheet, issue 18). In distributor stock, not at LCSC: consigned or hand-fitted. C7 and C13 share C1's symbol and take the same part, although they are beyond 10 mm |
 | U1, U3 | TPS22917DBVR load switch, SOT-23-6 | 9.7 mm from L8 (leads; the bodies are at 10.4 mm) | Lead-frame material and finish not checked, so they are counted with the nickel-terminated parts. No alternative looked for. Standard part kept. U5, the same part on triad C, is at 13.8 mm |
 
-**Open — resistors near the coils.** The eighteen 121 Ω series resistors of the coil drive
-lines sit 3–7 mm from the coils and are standard thick-film parts with a nickel barrier.
-No stocked non-magnetic equivalent was found (Vishay PNM0402E1210BST1 is in the datasheet
-range but has no distributor listing). The rule as written names only capacitors and the
-Pt1000; these resistors are closer to the coils than any capacitor.
+**Decided 2026-12-22 — resistors near the coils: standard parts on the first boards.**
+The eighteen 121 Ω series resistors of the coil drive lines sit 3.8–7.9 mm from the
+nearest coil body (six at 3.8 mm) and are standard thick-film parts with a nickel
+barrier. The rule as written names only capacitors and the Pt1000; these resistors are
+closer to the coils than any capacitor. Their field is fixed to the board and absorbed
+by the calibration; what is not known is how much it changes with temperature, with
+time or after exposure to a magnet. To measure on the first board: whether the
+magnetometer offsets move with temperature more than the Pt1000 compensation explains,
+and whether they shift after a magnet has been brought near. A non-magnetic part has
+the same 0402 footprint, so it can be fitted at a later order or swapped by hand.
+Searched again on 2026-12-22, no stocked 121 Ω non-magnetic 0402 found: Vishay
+PNM0402E1210BST1 is a valid code in the PNM datasheet (Doc 60057) but has no distributor
+listing (the 10 kΩ of the same series is stocked); Susumu's NRG series (non-magnetic
+thin film, new in 2026, 1005 size, 10 Ω to 1 MΩ as announced) would be NRG1005P-1210-B-T5
+by its numbering, a part number inferred and not seen in any listing, where only
+1 kΩ was found in stock. Neither is at LCSC. Either would be a factory order.
 
 **Chosen.**
 
