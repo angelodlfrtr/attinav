@@ -1321,11 +1321,11 @@ before fabrication. No board has been built.
 - [x] Hide the reference texts visible on F.SilkS that are not meant to show — all
       nineteen were hidden by hand on 2026-12-21 (C1, C7, C13, C56–C60, J1,
       R37–R41, U1, U3, U5, U9, U11)
-- [ ] Put U13 back on the library symbol. In `accel.kicad_sch` U13 uses a detached copy
-      embedded in the sheet (`lib_name "SCA3300-D01_1"`, with `lib_id
-      "attinav:SCA3300-D01"`), while U14 uses the library symbol itself. The pins are
-      identical today; a later edit of the library symbol would reach U14 and not U13 —
-      schematic hygiene, no effect on the netlist
+- [x] Put U13 back on the library symbol — done in KiCad on 2026-12-22 ("Update
+      Symbol" on U13). The detached copy `SCA3300-D01_1` is gone from `accel.kicad_sch`
+      and U13 and U14 share `attinav:SCA3300-D01`; the netlist is identical (127 nets)
+      and ERC unchanged. Saving from KiCad also re-wrote `power.kicad_sch` and one note
+      of `mag.kicad_sch` in KiCad's own formatting, with no change of content
 - [ ] **Fabrication order: vias under U2, U4 and U6 filled and capped, solder mask over
       them** — see [Manufacturing](#vias-under-the-magi2c-die-pad--fabrication-requirement)
 - [ ] Decide the open sourcing items (capacitors, resistors and load switches with nickel

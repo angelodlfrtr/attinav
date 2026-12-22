@@ -2009,6 +2009,17 @@
 		)
 		(uuid "1b54f007-06d9-4307-8f13-5acec680fc0b")
 	)
+	(text "AVDD switchable for quiet-window power gating."
+		(exclude_from_sim no)
+		(at 36.83 177.736 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "fdc6a82e-ddbc-42bf-8373-3ec282f5ebe0")
+	)
 	(junction
 		(at 177.8 50.8)
 		(diameter 0)
@@ -3340,11 +3351,6 @@
 		)
 		(uuid "d59ebc51-c69a-4133-b1c8-fd3e1c8bef37")
 	)
-  (text "AVDD switchable for quiet-window power gating."
-    (at 36.83 177.736 0)
-    (effects (font (size 1.778 1.778)) (justify left bottom))
-    (uuid "fdc6a82e-ddbc-42bf-8373-3ec282f5ebe0")
-  )
 	(symbol
 		(lib_id "attinav:RM3100_Sen-Z-f")
 		(at 231.14 80.01 0)
