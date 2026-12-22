@@ -650,9 +650,13 @@ the same 0402 footprint, so it can be fitted at a later order or swapped by hand
 Searched again on 2026-12-22, no stocked 121 Ω non-magnetic 0402 found: Vishay
 PNM0402E1210BST1 is a valid code in the PNM datasheet (Doc 60057) but has no distributor
 listing (the 10 kΩ of the same series is stocked); Susumu's NRG series (non-magnetic
-thin film, new in 2026, 1005 size, 10 Ω to 1 MΩ as announced) would be NRG1005P-1210-B-T5
-by its numbering, a part number inferred and not seen in any listing, where only
-1 kΩ was found in stock. Neither is at LCSC. Either would be a factory order.
+thin film, new in 2026, 1005 size, 10 Ω to 1 MΩ) has no 121 Ω at Mouser, only 120 and
+130 Ω. NRG1005P-121-B-T5 is the 120 Ω part (0.1 %, 25 ppm/°C; in Susumu's code "121"
+is 12 × 10¹): not stocked, 20 weeks, minimum 10 000 pieces at 0.636 €, so 6360 € for
+18 resistors a board. 120 Ω would do electrically: it lies inside the 119.8–122.2 Ω of
+the 121 Ω ±1 % part, and PNI allows other bias resistors (Doc 1017252 V16.0, Table 3-1,
+footnote 1). Neither series is at LCSC. To look at again if the first board shows a
+drift: a distributor stocking the 120 Ω in small quantities, or samples from Susumu.
 
 **Chosen.**
 
