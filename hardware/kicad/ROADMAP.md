@@ -1152,7 +1152,8 @@ placement later.
      MCU. Capacitors on the top layer beside their pins. **No plane under the package**
      (Murata Doc 11624 Rev 3 §8.2, the K01 datasheet; the K20 wording is not public):
      rule area `U11_no_plane` opens In1–In4 and the B.Cu pour under the body; ground
-     vias and the gyro's own signals may cross it. The area is 0.15 mm narrower than the
+     vias may sit in it; since 2026-12-22 no track crosses it, the gyro's own signals
+     included (Phase 5 status). The area is 0.15 mm narrower than the
      body on each long side; accepted, since Murata names no dimension (README, hygiene
      rule 9).
    - **FFC connector:** tails inboard, body toward the rear edge, so the cable leaves
@@ -1250,10 +1251,19 @@ and TP6 at (158.5, 146.75), fed from the `+5V` column on B.Cu; the `EN` track ru
 north at x = 157.35 between the column and the strip. Every body in the corner is now
 2.8 mm or more from the edge, and the closest soldered pad that is not ground is
 3.24 mm from the centre of H2 (H14). No footprint was re-created. The board file now
-holds 150 footprints, 1542 track segments and 260 vias, signals on F.Cu and B.Cu only.
+held 150 footprints, 1542 track segments and 260 vias, signals on F.Cu and B.Cu only.
 The same day the custom rule `mounting_hole_copper_pullback` was added: the four
 planes and the B.Cu pour now stop 0.75 mm from the walls of H1 to H4 instead of
-0.25 mm (20 gaps measured in the fills; each plane is still one piece).
+0.25 mm (20 gaps measured in the fills; each plane is still one piece). Last, the
+four tracks that crossed the gyro's no-plane window without a reference plane
+(`ACC_MOSI`, `ACC_SCLK`, `GYRO_DRY` along its west edge and `GYRO_RST` across it) were
+moved out of it. `ACC_MISO`, `ACC_SCLK`, `CS_GYRO` and `ACC_MOSI` now run on B.Cu
+under the west pad row of U11, at x = 136.25, 136.8, 137.4 and 138.0, over the In4
+ground plane, and come up through vias west of the pads; `GYRO_DRY` takes the F.Cu
+strip between the pads and the window at x = 138.05; `GYRO_RST` runs along y = 127.5
+and down the east strip at x = 147.95. No track and no via lies inside the window any
+more (checked on the track centre lines; the nearest track edge is 0.125 mm outside).
+The board file now holds 150 footprints, 1544 track segments and 260 vias.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
