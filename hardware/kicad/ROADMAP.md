@@ -332,7 +332,7 @@ so the constraints are not lost, and hand it to whoever builds the instrument.
 | H11 | Tripod boss (if fitted) **at the rear**, brass or direct-in-aluminium, **never a steel insert** | And note the tripod's own screw is usually steel — a *variable* source |
 | H12 | Module **bonded or captive** after calibration, not removable | Calibration is assembly-specific |
 | H13 | **FFC strain-relieved at the AHRS end** (adhesive dab or chassis clamp) and **routed rearward only** | Residual cable tension pulls on the bonded board; the cable carries the 5 V supply current and must never cross the coil zone |
-| H14 | **Screw head, washer or standoff at the four board holes no larger than 5.0 mm across**; insulating (nylon) washer advised. Holes are 2.1 mm NPTH for M2 | The closest copper that is not ground is 2.60 mm from the centre of H2 (`5V_FFC`, B.Cu), 2.78 mm from H3 (`+3.3VA`, F.Cu) and H4 (`5V_FFC` via); nothing within 3.2 mm of H1 (measured 2026-12-21, after `FFC_QUIET` and `FFC_EN` were routed away from H2). 5.0 mm leaves at least 0.1 mm, to copper under solder mask. Nothing larger |
+| H14 | **Screw head, washer or standoff at the four board holes no larger than 5.0 mm across**; insulating (nylon) washer advised. Holes are 2.1 mm NPTH for M2 | The closest copper that is not ground is 2.60 mm from the centre of H2 (`5V_FFC`, B.Cu), 2.78 mm from H3 (`+3.3VA`, F.Cu) and H4 (`5V_FFC` via); nothing within 3.2 mm of H1 (measured 2026-12-21, after `FFC_QUIET` and `FFC_EN` were routed away from H2; at H2 the `EN` track on F.Cu is at the same 2.60 mm since the power corner was re-laid out on 2026-12-22). 5.0 mm leaves at least 0.1 mm, to copper under solder mask. The closest pad that is not ground, so copper without mask, is 3.24 mm from the centre of H2 (U12 pin 1, `5V_OR`), then C61 at 3.29 mm: 0.74 mm beyond a 5.0 mm washer. Nothing larger |
 
 ### H1 — the eddy-current problem
 
@@ -471,7 +471,7 @@ order time; they move.
 | **Stackup** | **JLC06161H-3313**: 35 µm outer, **15.2 µm (0.5 oz) inner**; 3313 0.099 / core 0.55 / **2116 0.109** / core 0.55 / 3313 0.099 mm | Rev A's intent, confirmed. In2/In3 (L3/L4) sit across the 0.109 mm 2116 — the tight plane pair survives. Inner copper is 0.5 oz, not 1 oz |
 | **Assembly tier** | Economic honours no process requests; 6-layer + fine pitch + special paste + consignment | **Standard PCBA** |
 | **Datum** | Hole position ±0.075 mm; NPTH ±0.05–0.08 mm | PCB holes cannot be precision locators → **bond + calibrate** (housing path 2). See [H2](#housing-and-system-requirements) |
-| **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Met as placed (checked on the body outlines in the board file). A–B is 25.0 mm |
+| **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Met as placed (checked on the body outlines in the board file, 2026-12-22: the smallest distance is 2.50 mm, C49 and C52). A–B is 25.0 mm |
 | **Vias under the MagI2C** | Standard order leaves vias tented or open | **Order the vias under U2, U4 and U6 filled and capped** (or at least plugged) with solder mask over them. See [below](#vias-under-the-magi2c-die-pad--fabrication-requirement) |
 | **Footprint density** | IPC-7351B **medium or low** only | Courtyards accordingly; PNI's reduced-paste apertures go on the paste layer in your footprints |
 
@@ -504,7 +504,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 261 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 260 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -1069,7 +1069,12 @@ placement later.
         pigtail with a USB-A plug, or a C plug that carries its own Rd. **BOOT0 solder jumper
         to +3V3 gives USB DFU** without the SWD probe.
   - [x] **Standalone bench power** — USB `VBUS` OR-ed into `+5V` and a solder jumper
-        `+5V`→`EN` on the power sheet; the board runs from USB alone with the jumper closed
+        `+5V`→`EN` on the power sheet; the board runs from USB alone with the jumper closed.
+        **Close JP5 only with no carrier attached**: a carrier that drives `EN` low
+        against the closed jumper draws 50 mA through R33 (100 Ω, 0402), 0.25 W in a
+        part rated 1/16 W. **Carrier rule:** while the module is unpowered the carrier
+        must not hold `UART_RX` (PA3) above 3.6 V (DS13737 Rev 10, pin without supply);
+        PA15 tolerates 5 V
   - [ ] **Test points**: each supply rail (done on the power sheet: `+5V`, `+3V3`, `+3.3VA`,
         `EN`, `GND`), SPI bus, DRDY per MagI2C (MCU sheet)
   - [ ] **Raw-count path in the protocol from day one** — calibration needs it
@@ -1194,7 +1199,7 @@ recorded and left as they are:
 
 **Status 2026-12-21:** placement done and checked (no courtyard overlap, bodies ≥ 2.5 mm
 from the edge). **Grid rule:** footprint origins on a 0.5 mm grid by default, 0.25 mm
-where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 51 of
+where the space is tight; as placed all 150 origins are on the 0.25 mm grid and 53 of
 them on the 0.5 mm grid. **Routing done by hand, not independently signed off**: the
 earlier routing was removed when the placement and the MCU pin map changed, and every net
 was routed again the same day; later that day the two accelerometers were moved, their
@@ -1231,7 +1236,21 @@ re-net a routed pad. The closest non-ground copper to H2 is unchanged (2.60 mm, 
 The board file now
 held 153 footprints, 1566 track segments and 264 vias. With the three bypass jumpers
 and their `+3V3` stubs removed (2026-12-21) it
-holds 150 footprints, 1563 track segments and 261 vias, signals on F.Cu and B.Cu only.
+held 150 footprints, 1563 track segments and 261 vias. On 2026-12-22 the power corner
+was re-laid out, because a review found that the switch as first placed broke two
+rules: U12, C62 and C61 sat 0.80, 0.85 and 2.35 mm from the board edge (rule: bodies
+≥ 2.5 mm), and four soldered pads were 2.78 to 2.90 mm from the centre of dowel hole
+H2. The parts now stand in one column west of x = 157.5, in the order of the current:
+D5 at (152.75, 137.25) with its cathode to the south, C61 at (152.5, 140.25), U12 at
+(155.75, 139.0), C62 at (155.5, 136.0), C28 at (155.5, 134.5), U8 at (155.75, 131.5),
+then C25 at (153.0, 130.5), C24 at (153.5, 128.5) and R27 at (156.5, 128.75). `+5V`
+runs on F.Cu at x = 154.8 from U12 pin 5 past both capacitors to U8 pin 1. The parts
+without a body went to the east strip: TP9 at (158.5, 130.5), JP5 at (158.5, 143.5)
+and TP6 at (158.5, 146.75), fed from the `+5V` column on B.Cu; the `EN` track runs
+north at x = 157.35 between the column and the strip. Every body in the corner is now
+2.8 mm or more from the edge, and the closest soldered pad that is not ground is
+3.24 mm from the centre of H2 (H14). No footprint was re-created. The board file now
+holds 150 footprints, 1542 track segments and 260 vias, signals on F.Cu and B.Cu only.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`

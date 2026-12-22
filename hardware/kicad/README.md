@@ -714,7 +714,8 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    ground is 2.60 mm from the centre of H2 (`5V_FFC` on B.Cu), 2.78 mm from H3 (`+3.3VA`
    on F.Cu) and from H4 (a `5V_FFC` via), and nothing within 3.2 mm of H1. A 5.0 mm part
    leaves at least 0.1 mm to that copper, which is under solder mask; nothing larger
-   fits.
+   fits. The closest soldered pad that is not ground is 3.24 mm from the centre of H2
+   (U12 pin 1, `5V_OR`; measured 2026-12-22 after the power corner was re-laid out).
 4. **Spread the 3 coil sets as widely as the board allows** — simultaneously the
    gradiometer baseline and the mutual-coupling mitigation.
 5. **Time-multiplex the three RM3100s.** They actively drive their coils, so the firmware
