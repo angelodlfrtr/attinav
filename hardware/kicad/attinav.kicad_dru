@@ -36,3 +36,8 @@
 (rule "fine_pitch_track_to_pad_U6"
     (condition "A.Type == 'Track' && B.Type == 'Pad' && B.memberOfFootprint('U6')")
     (constraint clearance (min 0.15mm)))
+
+# Copper pull-back at the four mounting / dowel holes (H1-H4, 2.1 mm NPTH).
+(rule "mounting_hole_copper_pullback"
+    (condition "A.Pad_Type == 'NPTH, mechanical' && A.memberOfFootprint('H?')")
+    (constraint hole_clearance (min 0.75mm)))

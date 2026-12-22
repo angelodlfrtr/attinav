@@ -1251,6 +1251,9 @@ north at x = 157.35 between the column and the strip. Every body in the corner i
 2.8 mm or more from the edge, and the closest soldered pad that is not ground is
 3.24 mm from the centre of H2 (H14). No footprint was re-created. The board file now
 holds 150 footprints, 1542 track segments and 260 vias, signals on F.Cu and B.Cu only.
+The same day the custom rule `mounting_hole_copper_pullback` was added: the four
+planes and the B.Cu pour now stop 0.75 mm from the walls of H1 to H4 instead of
+0.25 mm (20 gaps measured in the fills; each plane is still one piece).
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`

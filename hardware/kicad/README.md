@@ -716,6 +716,10 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    leaves at least 0.1 mm to that copper, which is under solder mask; nothing larger
    fits. The closest soldered pad that is not ground is 3.24 mm from the centre of H2
    (U12 pin 1, `5V_OR`; measured 2026-12-22 after the power corner was re-laid out).
+   Inside the board the planes and the B.Cu pour stop 0.75 mm from the wall of each of
+   the four holes (custom rule `mounting_hole_copper_pullback` in `attinav.kicad_dru`,
+   2026-12-22; it was the general 0.25 mm before, which left the `+3V3` plane that
+   close to a screw or dowel).
 4. **Spread the 3 coil sets as widely as the board allows** — simultaneously the
    gradiometer baseline and the mutual-coupling mitigation.
 5. **Time-multiplex the three RM3100s.** They actively drive their coils, so the firmware
