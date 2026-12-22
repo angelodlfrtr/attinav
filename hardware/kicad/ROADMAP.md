@@ -473,7 +473,8 @@ order time; they move.
 | **Assembly tier** | Economic honours no process requests; 6-layer + fine pitch + special paste + consignment | **Standard PCBA** |
 | **Datum** | Hole position ±0.075 mm; NPTH ±0.05–0.08 mm | PCB holes cannot be precision locators → **bond + calibrate** (housing path 2). See [H2](#housing-and-system-requirements) |
 | **Edge clearance** | Component body ≥ **2.5 mm** from board edge | Met as placed (checked on the body outlines in the board file, 2026-12-22: the smallest distance is 2.50 mm, C49 and C52). A–B is 25.0 mm |
-| **Vias under the MagI2C** | Standard order leaves vias tented or open | **Order the vias under U2, U4 and U6 filled and capped** (or at least plugged) with solder mask over them. See [below](#vias-under-the-magi2c-die-pad--fabrication-requirement) |
+| **Vias under the MagI2C** | 6-layer orders are filled and capped by default, as read on JLCPCB's pages on 2026-12-22 for via diameters of 0.15 to 0.55 mm; the board's vias are 0.6 mm, so the default may not apply: **ask before ordering** | **Write in the order remarks that the vias under U2, U4 and U6 are to be filled and capped** (or at least plugged) with solder mask over them, and check the confirmation. See [below](#vias-under-the-magi2c-die-pad--fabrication-requirement) |
+| **Fiducials and panel** | Single boards under 70 × 70 mm are assembled on rails or in a panel (as read on JLCPCB's pages on 2026-12-22, not confirmed with them); the board is 40 × 110 mm | Three 1 mm fiducials with a 2 mm mask opening, FID1–FID3, at (157.0, 47.5), (123.0, 147.0) and (156.25, 147.5), added 2026-12-22. Order with rails or as a panel |
 | **Footprint density** | IPC-7351B **medium or low** only | Courtyards accordingly; PNI's reduced-paste apertures go on the paste layer in your footprints |
 
 ### Vias under the MagI2C die pad — fabrication requirement
@@ -505,7 +506,7 @@ as a fault on `+3V3`.
 | Rule | JLCPCB | Use |
 |---|---|---|
 | Min trace / space | 0.09 mm | 0.15 mm |
-| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 263 vias on the board |
+| Via drill / diameter | 0.15 / 0.25 mm | 0.3 / 0.6 mm — all 261 vias on the board |
 | Drill size tolerance | +0.13 / −0.08 mm | — |
 | Hole position tolerance | ±0.075 mm | drives the datum decision |
 | SMD pad-to-pad (different nets) | 0.15 mm | — |
@@ -542,9 +543,9 @@ the `.kicad_pcb`/`.kicad_pro`, so a fresh project does not inherit it.
 | Power | 0.2 | 0.7 | 1.0 / 0.5 | **none** — the class is left over from Rev A and no net is assigned to it |
 
 The netclass track width is only the default the router starts from; the floor is the
-0.15 mm board constraint above. As routed, MagFine nets are 0.15 mm (794 segments) but
-for three 0.2 mm segments. Default
-nets are drawn at 0.3 mm (338 segments), 0.25 mm (45), 0.2 mm (80) and 0.15 mm (281). No
+0.15 mm board constraint above. As routed, MagFine nets are 0.15 mm but for three 0.2 mm segments; Default nets are
+drawn at 0.15 to 0.3 mm. Over the whole board, counted on 2026-12-22: 1077 segments at
+0.15 mm, 82 at 0.2 mm, 48 at 0.25 mm and 344 at 0.3 mm. No
 track is 0.7 mm wide: `+3V3` and `GND` are carried by the planes, and no supply uses the
 Power class. `attinav.kicad_dru` lowers the clearance to 0.15 mm between the pads of the
 0.4 mm-pitch packages (U2, U4, U6, U10) and for tracks at the MagI2C pads.
@@ -633,7 +634,7 @@ is reworded.
 | Parts | Value | Distance | State |
 |---|---|---|---|
 | C3, C4, C9, C10, C15, C16 | 100 nF 0402 | 9.1–9.2 mm | No non-magnetic 100 nF was found in 0402. Standard part kept (Samsung CL05B104KO5NNNC). Option: change the footprint to 0603 and fit Knowles 060330160104JXT (LCSC C2170606) |
-| C12 | 10 µF 0603 | 8.5 mm from L8 | No non-magnetic 10 µF was found in any small case. Standard part kept. C6 and C18, which do the same job on the other two triads, are beyond 10 mm |
+| C12 | 10 µF 0603 | 8.5 mm from L8 | No non-magnetic 10 µF was found in any small case. Standard part kept. C6 and C18, which do the same job on the other two triads, are beyond 10 mm. **Largest on-board magnetic term:** a 10 µF X7R part has nickel inner electrodes, not only a nickel barrier, so C12, and C6 and C18 a little further out (12.55, 12.67 and 17.53 mm centre to centre from the nearest coil), carry more nickel than all the 0402 parts together. The eighth review (2026-12-22) estimated 60–120 nT at the coil for C12; it is an estimate, not a measurement. Static, fixed to the board and absorbed by the calibration as hard iron; only its change with temperature would remain. Not moved |
 | C1 | 1 nF 0402 | 8.9 mm from L8 | **Closed 2026-12-21:** Knowles 040230500102JXT in the schematic (1 nF, 50 V, ±5 %, X7R, FlexiCap termination on a copper barrier with matte tin, μr = 1.0000 per Knowles' non-magnetic datasheet, issue 18). In distributor stock, not at LCSC: consigned or hand-fitted. C7 and C13 share C1's symbol and take the same part, although they are beyond 10 mm |
 | U1, U3 | TPS22917DBVR load switch, SOT-23-6 | 9.7 mm from L8 (leads; the bodies are at 10.4 mm) | Lead-frame material and finish not checked, so they are counted with the nickel-terminated parts. No alternative looked for. Standard part kept. U5, the same part on triad C, is at 13.8 mm |
 
@@ -1267,16 +1268,38 @@ more (checked on the track centre lines; the nearest track edge is 0.125 mm outs
 The board file then held 150 footprints, 1544 track segments and 260 vias. Three
 ground vias were added at (148.0, 73.25), (148.0, 85.25) and (148.25, 98.0): the
 115 mm² island of the B.Cu pour between the two bundles of magnetometer tracks hung
-on two vias near y = 92 only, which left its ends as 20 mm stubs. The board file now
-holds 150 footprints, 1544 track segments and 263 vias.
+on two vias near y = 92 only, which left its ends as 20 mm stubs. The board file then
+held 150 footprints, 1544 track segments and 263 vias.
+After the eighth review, on 2026-12-22: the MagI2C lands (U2, U4, U6) were narrowed
+from 0.25 to 0.20 mm, PNI's maximum (Doc 1017252 V16.0, Fig 3-8), which widens the gap
+between lands from 0.15 to 0.20 mm; they are 0.85 mm long with 3.00 mm between the
+inner ends (PNI's minimum) and 4.70 mm over the outer ends. PNI's typical 0.90 and
+4.80 mm were tried and left 0.125 mm to the fan-out tracks that run along the pad
+ends, under the 0.15 mm rule, so the outer ends stayed where they were. The silkscreen
+rectangles of the nine coil footprints lay under the coil bodies and were removed (ink
+under a part that sits on the board can tilt it); the polarity dots stay. Three
+fiducials were added (see Manufacturing). Four vias overlapped a solder pad: R39 moved
+0.25 mm east to (143.0, 101.25), clear of the `CS_MAG3` via, and its `+3V3` via was
+replaced by an F.Cu track from C13 pad 1; the `CS_MAG1` via moved from R37 pad 2 to
+(132.45, 103.35); the ground via between C28 and C62 had no room and was removed, the
+two pads now reach the ground via at U8 (155.75, 133.66) by a 0.3 mm track. The board
+file now holds 153 footprints, 1551 track segments and 261 vias.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
 fields pushed to the footprints. Last, TH1, TH2 and TH3 were re-created with the
 dedicated Pt1000 footprint at their old positions; counts and copper are unchanged.
 The figures below hold for the board after that.
-`kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test:
-0 errors, 0 unconnected items, 6 design-rule warnings and no schematic-parity warning
+`kicad-cli pcb drc` with refilled zones, every severity and the schematic-parity test,
+after the changes of 2026-12-22: 0 errors, 0 unconnected items, 18 design-rule warnings
+and 3 schematic-parity warnings. Twelve of the eighteen and the three parity warnings
+come from the footprint refresh and the new fiducials and are to be cleared in KiCad:
+the refresh wrote L1, L3, L4, L6, L7, L9, U2, U4, U6 and FID1–FID3 in a form KiCad
+reports as different from the library (same geometry), dropped the pin function and
+pin type of the pads of L1–L9 and U2, U4, U6, and left the fiducials without their
+description and fabrication attributes. "Update Footprints from Library" on those
+fifteen footprints, then "Update PCB from Schematic", restores them. Before that the
+figures were 6 design-rule warnings and no schematic-parity warning
 (the reference texts of TH1–TH3 hidden again and the `LCSC` fields of TH1–TH3, C1, C7
 and C13 pushed to the footprints by hand in KiCad, 2026-12-21).
 The six: 1 silkscreen over copper (the board silkscreen line at y = 95 over R17 pad 2;

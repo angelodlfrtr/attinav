@@ -155,6 +155,13 @@ verification:
 - **`audit_decoupling`** reports "0/7 power pins have decoupling" while the netlist
   shows 5× 100 nF + 2× 1 µF + 10 µF on +3.3V. It needs board pads for its proximity
   check and silently degrades to "no cap found".
+- **`update_footprints_from_library` is not KiCad's "Update Footprints from Library"**
+  (seen 2026-12-22 on L1–L9, U2, U4, U6). Geometry, nets, position and rotation come out
+  right, but it drops the pin function and pin type of every pad and the footprint's
+  `units` block, and writes rotated graphics in a form KiCad then reports as a library
+  mismatch. Footprints it adds from the schematic come without description and
+  fabrication attributes. Run KiCad's own "Update Footprints from Library" and "Update
+  PCB from Schematic" afterwards.
 - **`find_orphan_items`: 261 "dangling wire ends"** — all false. Verified
   (81.28, 45.72) is U1 pin 7 (NRST) with a wire correctly landing on it. The tool
   does not resolve pin positions.
@@ -417,7 +424,7 @@ The RM3100 is a **discrete chipset, not a single package**:
 | MCU | **STM32U575RGT6** (LQFP-64, non-Q: LDO only, VCAP; LCSC C5270980). **STM32U585RIT6 is pin-identical** (adds crypto accelerators and 1 MB flash) and stays the drop-in upgrade | 1 | see below — the section is written for the U585; everything applies to the U575 except the crypto peripherals |
 | Regulator | **TPS7A2033PDBVR** (300 mA, 7 µVrms, high PSRR; LCSC C2862740, genuine TI only), **EN pin = the FFC `EN` line, high = on**, 100 k pull-down, bench jumper to `+5V` | 1 | **Never a buck** — switching current near a magnetometer is a field source. Replaces Rev A's PMOS gate. Analog rail `+3.3VA` by an **RC split (4.7 Ω + 22 µF), not a ferrite bead** (no magnetic material); the mag AVDD switches stay on `+3V3`. Inputs: `5V_FFC` and USB `VBUS` **Schottky OR-ed** (PMEG2010AEH) into `5V_OR`, then an over-voltage switch (see Protection) into `+5V`. One regulator only — the MagI2C's 0.1 V AVDD/DVDD tracking rule forbids separate regulators |
 | Protection | **USBLC6-2SC6** on the USB data pair (the port is a JST SH pigtail header, not a steel-shelled USB-C receptacle) + **TVS on both 5 V inputs** (SMF12A on `5V_FFC`, SMF5V0A on `VBUS`) + **over-voltage switch NCP360SNT1G** (U12) between the Schottky OR node and the LDO, since 2026-12-21 | 1 + 2 + 1 | All at the rear, all silicon — no magnetic concern. The switch opens above 5.43–5.9 V in 1.5 µs at most and stands 21 V, so the LDO (6.5 V absolute maximum) no longer sees what the TVS lets through. Costs 0.1–0.2 V of drop at 0.5 A and 24 µA; the carrier's 5 V must stay below 5.4 V. What it does not cover is in the [risk register](ROADMAP.md#risk-register) |
-| Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations. **Not met on the board as placed (open item):** seven standard nickel-terminated MLCCs sit 8.5–9.2 mm from a coil (the eighth, C1, is a non-magnetic Knowles part since 2026-12-21), and two load switches (U1, U3) 9.7 mm — see [ROADMAP → Sourcing](ROADMAP.md#sourcing--bom-state-2026-12-20) |
+| Decoupling at coils | **Non-magnetic MLCC** (Cu/Ag termination) | — | Standard MLCCs have ferromagnetic Ni barrier terminations, and the high-capacitance ones (the 10 µF parts here) nickel inner electrodes as well, which is far more nickel than the barrier. **Not met on the board as placed (open item):** seven standard nickel-terminated MLCCs sit 8.5–9.2 mm from a coil (the eighth, C1, is a non-magnetic Knowles part since 2026-12-21), and two load switches (U1, U3) 9.7 mm — see [ROADMAP → Sourcing](ROADMAP.md#sourcing--bom-state-2026-12-20) |
 
 **Dropped:** SCHA63T (€200 for gyro performance that contributes nothing to static
 precision, and its accelerometer is superseded by the SCA3300). DRV425 (see above).
@@ -626,7 +633,7 @@ nearest via of the same net to the pin.
 | MagI2C DVDD pin 14 (U2, U4, U6) | C4, C10, C16 | 4.05 mm (via at 1.0 mm) | pin 26 has C5, C11, C17 at 1.4 mm |
 | MCU VDD pin 64 | C36 | 3.5 mm (via at 1.3 mm) | pin 1, next to it, has C39 at 1.6 mm |
 | ICM-42688-P VDDIO pin 5 | C55 | 3.6 mm (via at 0.7 mm) | VDD pin 8 has C55 at 2.1 mm; the 10 nF C53 is 4.3 mm from pin 5 |
-| LDO input pin 1 | C28 | 3.45 mm | — |
+| LDO input pin 1 | C28 | 1.86 mm | C62 at 3.36 mm |
 
 Reasons, which are a judgement and not a measurement:
 
