@@ -1305,8 +1305,10 @@ hole, H5, was added at (140.0, 61.5) as a support for the magnetometer end of th
 footprints, 1551 track segments and 261 vias.
 The board name and revision went on the front silkscreen the same day: "ATTINAV Rev A"
 and "2026-12", 1.2 mm high, at (128, 84) and (128, 86.5), in the empty area west of
-triad C, clear of every pad and courtyard. The board's title block reads Attinav, revision A, 2026-12-22; the
-schematic sheets have none yet.
+triad C, clear of every pad and courtyard. The board's title block reads Attinav, revision A, 2026-12-22, and
+so do the six schematic sheets. Pins 1 and 8 of J4 are marked on the front silkscreen, beside the contact
+tails (1.0 mm text at (135.0, 141.75) and (144.3, 141.75)): the Molex part carries no pin-1 mark, and the
+marks only help to check a cable, they do not choose its type.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`

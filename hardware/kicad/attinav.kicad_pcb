@@ -34271,6 +34271,28 @@
 		(layer "Edge.Cuts")
 		(uuid "b5496ec5-29de-436a-a4d5-8e7b464b58ac")
 	)
+	(gr_text "1"
+		(at 135 141.75 0)
+		(layer "F.SilkS")
+		(uuid "4b6860bc-2e66-4e62-bb1f-4eae6b39667d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "8"
+		(at 144.3 141.75 0)
+		(layer "F.SilkS")
+		(uuid "2fa653af-ded8-4702-b937-1bb6d377eed2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
 	(gr_text "ATTINAV Rev A"
 		(at 128 84 0)
 		(layer "F.SilkS")
