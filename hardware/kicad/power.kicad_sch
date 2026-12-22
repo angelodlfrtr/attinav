@@ -4,6 +4,11 @@
 	(generator_version "10.0")
 	(uuid "63844fa4-929e-43e6-bae6-ff8ebde8e538")
 	(paper "A4")
+	(title_block
+		(title "Attinav")
+		(date "2026-12-22")
+		(rev "A")
+	)
 	(lib_symbols
 		(symbol "Connector:TestPoint"
 			(pin_numbers
@@ -1922,7 +1927,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "Power: 5 V from FFC or USB VBUS, Schottky OR-ed into 5V_OR, TVS on each input (12 V on FFC, 5 V on VBUS).\nNCP360 over-voltage switch (opens above 5.43-5.9 V, stands 21 V) into +5V. TPS7A2033 LDO 300 mA, 7 uVrms, high PSRR."
+	(text "Power: 5 V from FFC or USB VBUS, Schottky OR-ed into 5V_OR,\nTVS on each input (12 V on FFC, 5 V on VBUS).\nNCP360 over-voltage switch (opens above 5.43-5.9 V, stands 21 V) into +5V.\nTPS7A2033 LDO 300 mA, 7 uVrms, high PSRR."
 		(exclude_from_sim no)
 		(at 21.844 185.166 0)
 		(effects
@@ -1935,7 +1940,7 @@
 	)
 	(text "EN: 100k pulldown (default off); JP5V->EN for bench enable. +3.3VA: RC, no ferrite (non-magnetic)."
 		(exclude_from_sim no)
-		(at 21.844 189.484 0)
+		(at 21.844 189.738 0)
 		(effects
 			(font
 				(size 1.778 1.778)

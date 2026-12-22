@@ -4,6 +4,11 @@
 	(generator_version "10.0")
 	(uuid "82439b89-f8aa-4995-8b11-a10d6c68a322")
 	(paper "A4")
+	(title_block
+		(title "Attinav")
+		(date "2026-12-22")
+		(rev "A")
+	)
 	(lib_symbols
 		(symbol "Device:C"
 			(pin_numbers

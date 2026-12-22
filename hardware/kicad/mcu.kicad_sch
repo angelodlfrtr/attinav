@@ -4,6 +4,11 @@
 	(generator_version "10.0")
 	(uuid "8df7ad64-4863-4c11-ae0e-442dfbd9e24f")
 	(paper "A4")
+	(title_block
+		(title "Attinav")
+		(date "2026-12-22")
+		(rev "A")
+	)
 	(lib_symbols
 		(symbol "Connector:Conn_ARM_SWD_TagConnect_TC2030"
 			(exclude_from_sim no)

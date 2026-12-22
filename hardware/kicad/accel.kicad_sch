@@ -4,6 +4,11 @@
 	(generator_version "10.0")
 	(uuid "ab2fe532-193d-4e26-894b-6cafe07b6e9b")
 	(paper "A4")
+	(title_block
+		(title "Attinav")
+		(date "2026-12-22")
+		(rev "A")
+	)
 	(lib_symbols
 		(symbol "Connector:TestPoint"
 			(pin_numbers
