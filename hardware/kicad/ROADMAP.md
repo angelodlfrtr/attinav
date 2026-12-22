@@ -665,7 +665,9 @@ drift: a distributor stocking the 120 Ω in small quantities, or samples from Su
 - **Pt1000 (TH1–TH3, 1.4 mm from a coil):** IST P1K0.0603.3FC.B.S flip chip, thin-film gold
   pads. Two things to settle before ordering: IST has to confirm that the pad stack is
   non-magnetic (the datasheet names no nickel layer but does not say "non-magnetic"), and
-  the order code has to be the one taped sensor side down (154448). The land is settled
+  the order code has to be the one taped sensor side down (154448). The question on the
+  pad stack (layers, any nickel, iron or cobalt, a nickel-free variant) was sent to IST on
+  2026-12-22; no answer yet. The land is settled
   since 2026-12-21: footprint `attinav:IST_FlipChip_0603_3FC`, two pads 0.45 × 0.70 mm
   centred at ±0.65 mm. IST's own land (DTPFC_E2.4.2: Z 1.45, G 0.85, X 0.70 mm) is two
   0.30 × 0.70 mm pads; the footprint keeps its gap and width and extends each pad 0.15 mm
