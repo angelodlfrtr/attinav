@@ -608,6 +608,9 @@ Scale reference: **10 mA at 10 mm ≈ 200 nT**. Against 20 µT horizontal that i
    the four holes (custom rule `mounting_hole_copper_pullback` in `attinav.kicad_dru`,
    2026-12-22; it was the general 0.25 mm before, which left the `+3V3` plane that
    close to a screw or dowel).
+   A fifth hole, H5 at (140.0, 61.5), supports the magnetometer end of the board. It is
+   12.9 mm from the nearest coil bodies, so it takes **plastic only** (nylon or PEEK
+   screw or pin, plastic boss): see housing requirement H16 in the ROADMAP.
 4. **Spread the 3 coil sets as widely as the board allows** — simultaneously the
    gradiometer baseline and the mutual-coupling mitigation.
 5. **Time-multiplex the three RM3100s.** They actively drive their coils, so the firmware
