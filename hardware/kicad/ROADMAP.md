@@ -1286,6 +1286,10 @@ file then held 153 footprints, 1551 track segments and 261 vias. The same day a 
 hole, H5, was added at (140.0, 61.5) as a support for the magnetometer end of the board
 (housing requirement H16); no track or via moved. The board file now holds 154
 footprints, 1551 track segments and 261 vias.
+The board name and revision went on the front silkscreen the same day: "ATTINAV Rev A"
+and "2026-12", 1.2 mm high, at (128, 84) and (128, 86.5), in the empty area west of
+triad C, clear of every pad and courtyard. The title blocks of the schematic and of the
+board are still empty.
 Re-creating D5 and D7 had dropped their SMD fabrication attribute, which would have
 left them out of the pick-and-place file, and made the reference texts of D5, D7, U12,
 C61 and C62 visible; both were put right by hand in KiCad the same day, and the `LCSC`
